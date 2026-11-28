@@ -1,0 +1,93 @@
+// CACHE EFFECT: how much does the API's server-side cache save, and what does Cache-Control: public, max_age=120 buy?
+// Needs a cold cache, so npm run cache reseeds first (migrate:fresh + cache:clear). One VU, no think time, three
+// passes over the same bounded set of reads (every catalogue page, filter, search, product and related list):
+//   cold         first request for each: the API builds it from MariaDB and stores it (file cache, 5-minute TTL)
+//   warm         the same requests again: served from the file cache
+//   revalidated  the same again with the ETag from the warm pass: a browser revalidating after max_age expired
+// One VU so the passes measure the cache, not contention. The comparison is in the summary per phase, and the
+// verdict check fails the run if warm reads are not clearly faster than cold ones.
+import { SLO } from '../lib/config.js';
+import { catalogue } from '../lib/data.js';
+import { check } from 'k6';
+import { get } from '../lib/http.js';
+import { SUMMARY_TREND_STATS } from '../lib/options.js';
+import { tagPhase } from '../lib/phases.js';
+import { catalogueIds } from '../lib/setup.js';
+import { summaryFor } from '../lib/summary.js';
+
+// What the API promises on every catalogue read (routes/api.php: cache.headers:public;max_age=120;etag).
+const PUBLIC = 'public';
+const MAX_AGE = 'max-age=120';
+// Warm reads must be at least this much faster than cold at the median, or the cache has stopped working. Measured
+// 1.3-1.4x on the seeded shop (50 products): most of a request is Laravel booting, not the query the cache saves.
+const WARM_SPEEDUP = 1.15;
+const SETUP_LIST_QUERY = 'sort=name,asc';
+
+export const options = {
+  scenarios: { passes: { executor: 'per-vu-iterations', vus: 1, iterations: 1, maxDuration: '5m' } },
+  thresholds: {
+    // Each pass must answer correctly; the latency comparison is the result, not a pass/fail limit, except that warm
+    // and revalidated reads must stay inside the read SLO.
+    'checks{phase:cold}': ['rate==1'],
+    'checks{phase:warm}': ['rate==1'],
+    'checks{phase:revalidated}': ['rate==1'],
+    'http_req_duration{phase:cold}': ['max>=0'],
+    'checks{phase:verdict}': ['rate==1'],
+    'http_req_duration{phase:warm}': [`p(95)<${SLO.readP95}`],
+    'http_req_duration{phase:revalidated}': [`p(95)<${SLO.readP95}`],
+  },
+  summaryTrendStats: SUMMARY_TREND_STATS,
+};
+
+/** Every distinct read the shopper scenarios can make: the bounded key space of the server cache. */
+export function setup() {
+  // Sorted by name: a list key none of the passes below reads, so the cold pass starts truly cold.
+  const ids = catalogueIds(SETUP_LIST_QUERY);
+  const paths = [
+    ...catalogue.pages.map((p) => [`/products?page=${p}`, 'GET /products']),
+    ...catalogue.categorySlugs.flatMap((c) => catalogue.sorts.map((s) => [`/products?by_category_slug=${c}&sort=${s}&page=1`, 'GET /products?filter'])),
+    ...catalogue.searchTerms.map((q) => [`/products/search?q=${q}`, 'GET /products/search']),
+    ...ids.map((id) => [`/products/${id}`, 'GET /products/{id}']),
+    ...ids.map((id) => [`/products/${id}/related`, 'GET /products/{id}/related']),
+    ['/categories/tree', 'GET /categories/tree'],
+    ['/brands', 'GET /brands'],
+  ];
+  return { paths };
+}
+
+const cacheable = {
+  'Cache-Control is public': (r) => (r.headers['Cache-Control'] || '').includes(PUBLIC),
+  'Cache-Control max-age=120': (r) => (r.headers['Cache-Control'] || '').includes(MAX_AGE),
+  'an ETag': (r) => Boolean(r.headers.Etag),
+};
+const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+
+/** One pass over every read. With `etags`, each request revalidates and must get 304 Not Modified. */
+function pass(phase, paths, etags) {
+  tagPhase(phase);
+  const durations = [];
+  const seen = {};
+  for (const [path, name] of paths) {
+    const res = etags
+      ? get(path, { name, headers: { 'If-None-Match': etags[path] }, expect: [304], tags: { kind: 'read' } })
+      : get(path, { name, checks: cacheable, tags: { kind: 'read' } });
+    durations.push(res.timings.duration);
+    seen[path] = res.headers.Etag;
+  }
+  return { median: median(durations), etags: seen };
+}
+
+export default function (ctx) {
+  const cold = pass('cold', ctx.paths);
+  const warm = pass('warm', ctx.paths);
+  const revalidated = pass('revalidated', ctx.paths, warm.etags);
+  tagPhase('verdict');
+  const speedup = cold.median / warm.median;
+  console.log(
+    `cache: ${ctx.paths.length} reads; median cold ${cold.median.toFixed(1)} ms, warm ${warm.median.toFixed(1)} ms ` +
+      `(${speedup.toFixed(2)}x), revalidated 304 ${revalidated.median.toFixed(1)} ms`,
+  );
+  check(null, { [`warm reads at least ${WARM_SPEEDUP}x faster than cold`]: () => speedup >= WARM_SPEEDUP });
+}
+
+export const handleSummary = summaryFor('cache', 'Cache effect: every distinct read cold, warm, and revalidated with its ETag (304), one VU.');

@@ -1,0 +1,8 @@
+{
+  "_comment": "The billing address and payment of an order. The API checks city and state against the postcode, so setup() looks them up for this postcode instead of hard-coding them. Cash on delivery needs no payment details.",
+  "street": "Teststraat 1",
+  "country": "NL",
+  "postcode": "3511AB",
+  "paymentMethod": "cash-on-delivery",
+  "customer": { "firstName": "Load", "lastName": "Tester", "dob": "1990-01-01", "phone": "0612345678", "password": "Sup3r@Secure!9" }
+}

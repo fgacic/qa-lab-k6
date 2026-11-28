@@ -1,0 +1,158 @@
+name: CI
+
+# Lint, then the light load checks (smoke and a short regression run) against the self-hosted Toolshop API, on pushes
+# to main, on pull requests and on demand. On main, the k6 HTML reports are published to GitHub Pages.
+# Heavy scenarios (average, stress, spike, soak, breakpoint, the API-09 experiment) never run on push: they are local,
+# or run by hand here with workflow_dispatch. A shared 4-vCPU runner with k6 on the same machine as the stack gives
+# relative numbers only; the README's results come from a named laptop, with the date.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: 'Also run one heavy scenario on the runner (relative numbers only)'
+        type: choice
+        default: none
+        options: [none, average, stress, spike, soak, breakpoint, cache, api09]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CI: true
+  K6_VERSION: v2.3.0
+
+jobs:
+  lint:
+    name: eslint, k6 inspect and actionlint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false # nothing in this workflow pushes
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx eslint . --max-warnings=0
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+        with:
+          k6-version: ${{ env.K6_VERSION }}
+      - run: npm run lint:k6
+      # The release binary, checked against the checksum published with it.
+      - name: actionlint
+        run: |
+          curl -fsSLo actionlint.tgz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tgz" | sha256sum -c -
+          tar -xzf actionlint.tgz actionlint
+          ./actionlint -color
+
+  load:
+    name: smoke and regression
+    needs: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+        with:
+          k6-version: ${{ env.K6_VERSION }}
+
+      # The pinned Toolshop commit, for the image build (docker-compose.yml interpolates it).
+      - run: grep '^TOOLSHOP_REF=' toolshop.config >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@6524bf65af31da8d45b59e8c27de4bd072b392f5 # v3.8.0
+      # The same images `docker compose build` makes, with layers cached across runs: the PHP extensions are only rebuilt
+      # when TOOLSHOP_REF or a Dockerfile changes. Only main writes the cache.
+      - name: Build the Toolshop images
+        uses: docker/bake-action@7bff531c65a5cda33e52e43950a795b91d450f63 # v6.3.0
+        with:
+          source: .
+          files: docker-compose.yml
+          load: true
+          set: |
+            *.cache-from=type=gha,scope=toolshop-k6
+            ${{ github.ref == 'refs/heads/main' && '*.cache-to=type=gha,scope=toolshop-k6,mode=max' || '' }}
+      - name: Start, seed and wait until healthy
+        run: npm run toolshop:up
+        env:
+          TOOLSHOP_BUILD: '0'
+      - name: Container logs of a failed start
+        if: ${{ failure() }}
+        run: docker compose --env-file toolshop.config logs --no-color --tail=200
+
+      - name: Smoke
+        run: npm run smoke
+      - name: Regression (SLO with CI headroom)
+        run: npm run regression
+      - name: Heavy scenario (manual)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scenario != 'none' }}
+        run: npm run "$SCENARIO"
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+          SKIP_LOAD_GUARD: '1' # the runner is ours alone for the job; the guard is for the shared laptop
+
+      - name: Upload the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: k6-results
+          path: |
+            results/
+            !results/**/metrics.json.gz
+          retention-days: 14
+
+  pages:
+    name: build the Pages site
+    needs: load
+    if: ${{ !cancelled() && needs.load.result != 'skipped' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
+        with:
+          name: k6-results
+          path: ci-results
+      # The CI run's own smoke and regression reports, next to the committed headline runs from the laptop.
+      - run: node scripts/build-site.mjs site ci-results results
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          path: site
+
+  deploy-pages:
+    name: publish to GitHub Pages
+    needs: pages
+    if: ${{ !cancelled() && needs.pages.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

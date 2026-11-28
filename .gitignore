@@ -9,3 +9,7 @@ allure-results/
 allure-report/
 blob-report/
 *.log
+# k6 raw metrics: large, and every number the README quotes is kept in the run's summary and timeline files
+results/**/metrics.json.gz
+# scratch runs (RESULTS_DIR default when a scenario is run with plain `k6 run`)
+results/latest/

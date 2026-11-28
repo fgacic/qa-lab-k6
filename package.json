@@ -1,0 +1,35 @@
+{
+  "name": "qa-lab-k6",
+  "version": "1.0.0",
+  "description": "k6 load tests for a self-hosted Toolshop API: six test types, six journeys, and the cost of a cache-flush defect measured",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "toolshop:up": "scripts/toolshop.sh up",
+    "toolshop:reseed": "scripts/toolshop.sh reseed",
+    "toolshop:restart": "scripts/toolshop.sh restart",
+    "toolshop:down": "scripts/toolshop.sh down",
+    "lint": "eslint . --max-warnings=0 && npm run lint:k6 && npm run lint:workflows",
+    "lint:k6": "for f in scenarios/*.js; do k6 inspect \"$f\" > /dev/null || exit 1; done && echo 'k6 inspect: all scenarios parse'",
+    "lint:workflows": "actionlint",
+    "smoke": "scripts/run.sh smoke",
+    "regression": "scripts/run.sh regression",
+    "average": "scripts/toolshop.sh reseed && scripts/run.sh average",
+    "stress": "scripts/toolshop.sh reseed && scripts/run.sh stress",
+    "spike": "scripts/toolshop.sh reseed && scripts/run.sh spike",
+    "soak": "scripts/toolshop.sh reseed && scripts/run.sh soak",
+    "breakpoint": "scripts/breakpoint.sh",
+    "cache": "scripts/toolshop.sh reseed && scripts/run.sh cache",
+    "api09": "scripts/api09.sh",
+    "repeat": "scripts/repeat.sh average steady 3"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.15.0",
+    "globals": "16.4.0"
+  }
+}

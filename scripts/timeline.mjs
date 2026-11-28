@@ -1,0 +1,139 @@
+// Lines k6's raw metrics (metrics.json.gz) up with the server samples (docker-stats.csv, mariadb.csv, host.csv) in
+// fixed buckets, and works out what the README quotes from a run:
+//   timeline.csv   one row per bucket: VUs, request rate, read p50/p95, errors, API/DB/web CPU, DB queries/s, host load
+//   timeline.json  the same per `phase` tag (warm-up, measure, spike, recovery, …) and, where p95 crossed the read SLO
+//                  for two buckets in a row, the load at that point: the capacity answer of the breakpoint test.
+// usage: node scripts/timeline.mjs <results dir>
+import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+import { createGunzip } from 'node:zlib';
+
+const dir = process.argv[2];
+if (!dir) throw new Error('usage: node scripts/timeline.mjs <results dir>');
+const BUCKET_S = Number(process.env.BUCKET_S ?? 5);
+// The read SLO is defined once, in lib/config.js; read it from there rather than repeating the number.
+const READ_P95_SLO = Number(/readP95:\s*(\d+)/.exec(readFileSync(new URL('../lib/config.js', import.meta.url), 'utf8'))[1]);
+
+const pct = (values, p) => {
+  if (values.length === 0) return null;
+  const s = [...values].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.ceil((p / 100) * s.length) - 1)];
+};
+const round = (v, d = 1) => (v === null || v === undefined || Number.isNaN(v) ? '' : Number(v.toFixed(d)));
+
+// --- k6 points, streamed (a soak run is about a million lines) ---
+const buckets = new Map();
+const phases = new Map();
+let t0 = Infinity;
+const bucketOf = (sec) => {
+  const key = Math.floor(sec / BUCKET_S) * BUCKET_S;
+  if (!buckets.has(key)) buckets.set(key, { read: [], all: [], write: [], reqs: 0, unexpected: 0, iterations: 0, vus: 0, phase: {} });
+  return buckets.get(key);
+};
+const phaseOf = (name) => {
+  if (!phases.has(name)) phases.set(name, { read: [], reqs: 0, unexpected: 0, checks: 0, first: Infinity, last: 0 });
+  return phases.get(name);
+};
+
+const lines = createInterface({ input: createReadStream(`${dir}/metrics.json.gz`).pipe(createGunzip()) });
+const points = [];
+for await (const line of lines) {
+  if (!line.includes('"Point"')) continue;
+  const { metric, data } = JSON.parse(line);
+  const sec = Date.parse(data.time) / 1000;
+  if (sec < t0) t0 = sec;
+  points.push([metric, sec, data.value, data.tags || {}]);
+}
+for (const [metric, sec, value, tags] of points) {
+  const b = bucketOf(sec - t0);
+  const ph = tags.phase ? phaseOf(tags.phase) : null;
+  if (metric === 'vus') b.vus = Math.max(b.vus, value);
+  else if (metric === 'iterations') b.iterations += 1;
+  else if (metric === 'unexpected_status' && value === 1) {
+    b.unexpected += 1;
+    if (ph) ph.unexpected += 1;
+  } else if (metric === 'http_req_duration') {
+    b.reqs += 1;
+    b.all.push(value);
+    if (tags.kind === 'read') b.read.push(value);
+    if (tags.kind === 'write' || tags.kind === 'checkout') b.write.push(value);
+    if (tags.phase) b.phase[tags.phase] = (b.phase[tags.phase] || 0) + 1;
+    if (ph) {
+      ph.reqs += 1;
+      if (tags.kind === 'read') ph.read.push(value);
+      ph.first = Math.min(ph.first, sec - t0);
+      ph.last = Math.max(ph.last, sec - t0);
+    }
+  }
+}
+
+// --- server samples, averaged per bucket ---
+const readCsv = (file) => {
+  if (!existsSync(`${dir}/${file}`)) return [];
+  const [head, ...rows] = readFileSync(`${dir}/${file}`, 'utf8').trim().split('\n');
+  const cols = head.split(',');
+  return rows.map((r) => Object.fromEntries(r.split(',').map((v, i) => [cols[i], v])));
+};
+const server = new Map();
+const addServer = (sec, key, value) => {
+  if (!Number.isFinite(value) || sec < t0) return;
+  const k = Math.floor((sec - t0) / BUCKET_S) * BUCKET_S;
+  if (!server.has(k)) server.set(k, {});
+  (server.get(k)[key] ||= []).push(value);
+};
+for (const r of readCsv('docker-stats.csv')) addServer(+r.ts, `${r.container.replace(/-1$/, '')}_cpu`, +r.cpu_pct);
+for (const r of readCsv('cache.csv')) addServer(+r.ts, 'cache_files', +r.cache_files);
+for (const r of readCsv('host.csv')) {
+  addServer(+r.ts, 'load1', +r.load1);
+  addServer(+r.ts, 'k6_cpu', +r.k6_cpu_pct);
+}
+const db = readCsv('mariadb.csv').filter((r) => r.questions);
+for (let i = 1; i < db.length; i++) {
+  const dt = db[i].ts - db[i - 1].ts;
+  if (dt > 0) addServer(+db[i].ts, 'db_qps', (db[i].questions - db[i - 1].questions) / dt);
+}
+const avg = (k, key) => {
+  const v = server.get(k)?.[key];
+  return v ? v.reduce((a, b) => a + b, 0) / v.length : null;
+};
+
+// --- timeline.csv ---
+const keys = [...buckets.keys()].sort((a, b) => a - b);
+const header = 't_s,phase,vus,iter_per_s,req_per_s,read_p50_ms,read_p95_ms,write_p95_ms,all_p95_ms,unexpected,api_cpu_pct,db_cpu_pct,web_cpu_pct,db_queries_per_s,cache_files,host_load1,k6_cpu_pct';
+const rows = keys.map((k) => {
+  const b = buckets.get(k);
+  const phase = Object.entries(b.phase).sort((x, y) => y[1] - x[1])[0]?.[0] ?? '';
+  return [k, phase, b.vus, round(b.iterations / BUCKET_S), round(b.reqs / BUCKET_S), round(pct(b.read, 50)), round(pct(b.read, 95)),
+    round(pct(b.write, 95)), round(pct(b.all, 95)), b.unexpected, round(avg(k, 'laravel-api_cpu')), round(avg(k, 'mariadb_cpu')),
+    round(avg(k, 'web_cpu')), round(avg(k, 'db_qps')), round(avg(k, 'cache_files'), 0), round(avg(k, 'load1'), 2), round(avg(k, 'k6_cpu'))].join(',');
+});
+writeFileSync(`${dir}/timeline.csv`, `${header}\n${rows.join('\n')}\n`);
+
+// --- timeline.json: per phase, peaks, and the first sustained breach of the read SLO ---
+const perPhase = Object.fromEntries([...phases].map(([name, p]) => {
+  const span = Math.max(BUCKET_S, p.last - p.first);
+  return [name, { seconds: round(span, 0), requests: p.reqs, req_per_s: round(p.reqs / span), read_p50_ms: round(pct(p.read, 50)),
+    read_p95_ms: round(pct(p.read, 95)), read_p99_ms: round(pct(p.read, 99)), unexpected: p.unexpected }];
+}));
+let breach = null;
+for (let i = 1; i < keys.length && !breach; i++) {
+  const [a, b] = [buckets.get(keys[i - 1]), buckets.get(keys[i])];
+  if (pct(a.read, 95) > READ_P95_SLO && pct(b.read, 95) > READ_P95_SLO && a.read.length >= 10) {
+    breach = { t_s: keys[i - 1], vus: a.vus, iter_per_s: round(a.iterations / BUCKET_S), req_per_s: round(a.reqs / BUCKET_S),
+      read_p95_ms: round(pct(a.read, 95)), api_cpu_pct: round(avg(keys[i - 1], 'laravel-api_cpu')), db_cpu_pct: round(avg(keys[i - 1], 'mariadb_cpu')),
+      k6_cpu_pct: round(avg(keys[i - 1], 'k6_cpu')) };
+  }
+}
+const peak = (key) => Math.max(0, ...keys.map((k) => avg(k, key) ?? 0));
+const summary = {
+  bucket_s: BUCKET_S,
+  read_p95_slo_ms: READ_P95_SLO,
+  duration_s: keys.length ? keys[keys.length - 1] + BUCKET_S : 0,
+  peak_req_per_s: round(Math.max(0, ...keys.map((k) => buckets.get(k).reqs / BUCKET_S))),
+  peak_cpu_pct: { api: round(peak('laravel-api_cpu')), db: round(peak('mariadb_cpu')), web: round(peak('web_cpu')), k6: round(peak('k6_cpu')) },
+  peak_host_load1: round(peak('load1'), 2),
+  first_read_slo_breach: breach,
+  phases: perPhase,
+};
+writeFileSync(`${dir}/timeline.json`, `${JSON.stringify(summary, null, 2)}\n`);
+console.log(`timeline: ${keys.length} buckets → ${dir}/timeline.csv; ${breach ? `read p95 first over ${READ_P95_SLO} ms at ${breach.req_per_s} req/s` : 'read p95 stayed inside the SLO'}`);

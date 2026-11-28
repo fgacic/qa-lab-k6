@@ -1,0 +1,61 @@
+# Self-hosted Toolshop API (sprint 5, the plain build), built from source at TOOLSHOP_REF (toolshop.config): the only
+# target of this lab's load. Only the API: the database, Laravel (php-fpm) and nginx in front of it. No UI.
+#   npm run toolshop:up      build (only if the local images are missing), start, seed and wait until healthy
+#   npm run toolshop:reseed  fresh data and an empty cache, between measured runs
+#   npm run toolshop:down    stop and remove everything, data included
+# The port is bound to 127.0.0.1, so the seeded admin password is never exposed to the network.
+# It is 8093 and the compose project has its own name, so it runs next to qa-lab-api (8092) and qa-lab-playwright (8091).
+# The load tests never forge tokens, so unlike qa-lab-api there is no JWT_SECRET: compose reads toolshop.config as is
+# and the API keeps the signing key baked into its image.
+# API: http://127.0.0.1:8093
+name: toolshop-k6-lab
+
+services:
+  mariadb:
+    image: yobasystems/alpine-mariadb:10.6.11@sha256:8bb25ca2d68c81118fcf745959560de2f316a178abf9decc8bb5b6f86c929084
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: user
+      MYSQL_PASSWORD: root
+      MYSQL_DATABASE: toolshop
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-uroot', '-proot']
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  laravel-api:
+    image: qa-lab/toolshop-api:${TOOLSHOP_REF:?pass --env-file toolshop.config (npm run toolshop:up does)}
+    build:
+      context: .
+      dockerfile: docker/toolshop-api.Dockerfile
+      args:
+        TOOLSHOP_REF: ${TOOLSHOP_REF:?pass --env-file toolshop.config (npm run toolshop:up does)}
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: '3306'
+      DISABLE_LOGGING: 'true'
+    healthcheck:
+      test: ['CMD', 'php', '-r', 'exit(@fsockopen("127.0.0.1", 9000) ? 0 : 1);']
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  web:
+    image: qa-lab/toolshop-web:${TOOLSHOP_REF:?pass --env-file toolshop.config (npm run toolshop:up does)}
+    build:
+      context: .
+      dockerfile: docker/toolshop-web.Dockerfile
+    ports:
+      - '127.0.0.1:8093:80'
+    depends_on:
+      laravel-api:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1/status']
+      interval: 3s
+      timeout: 3s
+      retries: 60
