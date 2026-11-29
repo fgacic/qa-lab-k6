@@ -1,5 +1,5 @@
 // STRESS: what happens well past average load? Ramps from average to STRESS_VUS (3.75× average, about 330 requests/s;
-// measured 356 req/s, API container peaking at 486% CPU) and holds it, to see whether latency settles at a higher level or
+// measured 356-359 req/s) and holds it, to see whether latency settles at a higher level or
 // keeps climbing, and whether errors appear. Thresholds allow STRESS_SLACK× the SLO on latency (degrading is expected) but
 // no more errors than normal: a stressed shop may be slow, it must not fail.
 import { SLO } from '../lib/config.js';
@@ -11,9 +11,10 @@ import { deleteCustomers, shopperSetup } from '../lib/setup.js';
 import { signInAdmin } from '../lib/session.js';
 import { summaryFor } from '../lib/summary.js';
 
-// 3×: read p95 < 300 ms. Under this mix the tail already shows queueing (single 5-second buckets at 177, 214, 358 and 415 ms, overall
-// read p95 59 ms), so 3× the SLO is the bound for "degrades but holds"; past it the shop is not holding. Errors stay
-// at the plain 1%.
+// 3×: read p95 < 300 ms, set before the runs. One 450-shopper run (round 1, host load peaking at 11.3) had single
+// 5-second buckets at 177-415 ms with the API at 486% CPU; a later quiet one (round 3, peak 6.3) held read p95 at
+// 9.2 ms with the API at 186%. Near the ceiling the tail can queue, so 3× the SLO is the bound for "degrades but holds".
+// Errors stay at the plain 1%.
 const STRESS_SLACK = 3;
 const plan = phasedStages(STRESS);
 
