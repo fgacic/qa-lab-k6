@@ -10,6 +10,6 @@
   "load1_at_start": 3.67,
   "k6": "v2.3.0",
   "toolshop_ref": "ae7caecb811dd8952c09d997e69be7cb946ecd44",
-  "lab_commit": "d922ea2",
+  "lab_commit": "ca9b07d",
   "k6_args": ""
 }

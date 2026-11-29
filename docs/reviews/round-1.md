@@ -1,4 +1,4 @@
-# Review round 1 (commit bd50ea3, "Round 0")
+# Review round 1 (commit 3632fea, "Round 0")
 
 Scored with exactly the two rubrics in `docs/reviews/RUBRIC.md`. Read-only review: nothing was run against the stack.
 Run locally: `npx eslint . --max-warnings=0` clean, `actionlint` clean, `k6 inspect` parses all 10 scenarios.
@@ -86,7 +86,7 @@ TOTP/PDF (no meaningful load path). Present.
    README Results average row says errors 0; `repeatability.md` shows 1 unexpected answer in each of the first two repeat runs.
 5. README:88 pairs "432 req/s" (the spike-phase mean) with "447% CPU" (the whole-run peak, at a 496 req/s peak bucket): mixed statistics.
 6. README:71 "Every run writes ... report.html": `results/cache/*` have no `report.html` (and `results/api09/` holds only the comparison).
-7. Provenance: every `meta.json` says `lab_commit: d922ea2` (the scaffold). The committed results were produced before the
+7. Provenance: every `meta.json` says `lab_commit: ca9b07d` (the scaffold). The committed results were produced before the
    Round 0 commit, which changed profiles and config, so a reader cannot match results to scripts by commit.
 8. Verified matching (no mismatch): average 95.3 req/s and 12.4 ms; stress 239 req/s and 16.8 ms; spike 432 req/s, 138.1 / 12.6 ms,
    DB 35.8%; soak 12.2 / 11.5 / 10.7 ms; breakpoint 363.8/s, 371.3 ms, API 485.7%, DB 2.8%, k6 37.8%; every API-09 table figure;
