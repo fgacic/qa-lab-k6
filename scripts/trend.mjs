@@ -30,8 +30,11 @@ const round = (v) => (typeof v === 'number' ? Number(v.toFixed(2)) : null);
 function entry(dir) {
   const { metrics } = json(`${dir}/summary.json`);
   const meta = json(`${dir}/meta.json`);
-  const read = metrics['http_req_duration{kind:read}']?.values;
-  if (!read) throw new Error(`${dir}/summary.json has no read latency (http_req_duration{kind:read})`);
+  // Regression judges only its steady phase (after the warm-up), so that is the read latency the trend follows; older
+  // runs, from before the warm-up existed, only have the whole-run metric.
+  const readMetric = ['http_req_duration{kind:read,phase:steady}', 'http_req_duration{kind:read}'].find((m) => metrics[m]);
+  const read = readMetric && metrics[readMetric].values;
+  if (!read) throw new Error(`${dir}/summary.json has no read latency (http_req_duration{kind:read[,phase:steady]})`);
   const routes = Object.fromEntries(
     Object.entries(metrics)
       .filter(([name]) => name.startsWith('http_req_duration{name:'))

@@ -97,7 +97,7 @@ jobs:
 
       - name: Smoke
         run: npm run smoke
-      - name: Regression (SLO with CI headroom)
+      - name: Regression (explicit CI limits, steady phase judged)
         run: npm run regression
       # Not a gate: compares this run's read p95 with the median of main's recent runs (published history) and leaves a
       # warning annotation if it drifted 30% slower, long before the fixed thresholds would fail.
