@@ -69,6 +69,9 @@ set -e
 kill "$sampler" 2>/dev/null || true
 wait "$sampler" 2>/dev/null || true
 
+# The HTML report embeds the script's absolute path (the machine's user name and folders): rewrite it before anything
+# commits or publishes the report.
+[[ -f "$dir/report.html" ]] && node scripts/scrub-report.mjs "$dir/report.html"
 node scripts/timeline.mjs "$dir" || echo "timeline: could not build $dir/timeline.csv" >&2
 finish_meta "$dir" || echo "meta: could not finish $dir/meta.json" >&2
 echo "k6 exit code $code; results in $dir"
