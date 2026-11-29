@@ -27,7 +27,7 @@ concurrency:
 
 env:
   CI: true
-  K6_VERSION: v2.3.0
+  K6_VERSION: 2.3.0 # setup-k6-action adds the "v" itself; "v2.3.0" downloads from ./vv2.3.0/ (404)
 
 jobs:
   lint:
