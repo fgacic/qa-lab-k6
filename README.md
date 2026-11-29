@@ -70,6 +70,8 @@ npm run toolshop:down
 
 Every run writes to `results/<scenario>/<run id>/`: k6's summary (`summary.json`, `summary.md`), its HTML report with latency over time (`report.html`), the server samples, the 5-second timeline, and `meta.json` (machine, load, Toolshop commit, and whether the HTML report exists). k6 skips the HTML report for runs too short to chart, such as the 3-second cache run. CI runs smoke and the regression check on every push, and publishes the HTML reports to GitHub Pages from main. The heavy scenarios can be run there by hand (`workflow_dispatch`).
 
+**Trend across runs.** The fixed thresholds only fail a run that is far too slow (read p95 above 300 ms in CI). To see a slow drift before that, every regression run on main is added to `history.jsonl` on GitHub Pages (`scripts/trend.mjs`), and the Pages index charts read p95 and p99 across runs. Each CI run, pull requests included, is also compared with the median of main's last 10 runs: more than 30% slower leaves a warning on the run (`::warning`), not a failure, because one run on a shared runner is noisy. In a team I'd use Grafana Cloud k6 or Prometheus with Grafana for this; a JSON file on Pages needs no account or server and is enough for one summary row per run.
+
 ## Results
 
 Laptop runs on 2026-11-29 (local machine). The starting host load of each run is in its `meta.json`. The full runs are in `results/`.

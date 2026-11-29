@@ -1,7 +1,8 @@
 name: CI
 
 # Lint, then the light load checks (smoke and a short regression run) against the self-hosted Toolshop API, on pushes
-# to main, on pull requests and on demand. On main, the k6 HTML reports are published to GitHub Pages.
+# to main, on pull requests and on demand. On main, the k6 HTML reports and the read-latency trend across runs are
+# published to GitHub Pages.
 # Heavy scenarios (average, stress, spike, soak, breakpoint, the API-09 experiment) never run on push: they are local,
 # or run by hand here with workflow_dispatch. A shared 4-vCPU runner with k6 on the same machine as the stack gives
 # relative numbers only; the README's results come from a named laptop, with the date.
@@ -97,6 +98,12 @@ jobs:
         run: npm run smoke
       - name: Regression (SLO with CI headroom)
         run: npm run regression
+      # Not a gate: compares this run's read p95 with the median of main's recent runs (published history) and leaves a
+      # warning annotation if it drifted 30% slower, long before the fixed thresholds would fail.
+      - name: Read-latency drift against main's recent runs
+        run: |
+          scripts/fetch-history.sh history-in.jsonl
+          node scripts/trend.mjs check results/regression history-in.jsonl
       - name: Heavy scenario (manual)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.scenario != 'none' }}
         run: npm run "$SCENARIO"
@@ -131,8 +138,13 @@ jobs:
         with:
           name: k6-results
           path: ci-results
+      # The trend: main's published history plus this run, kept on Pages for the next run to extend.
+      - name: Record this run in the trend history
+        run: |
+          scripts/fetch-history.sh history-in.jsonl
+          node scripts/trend.mjs record ci-results/regression history-in.jsonl site/history/history.jsonl
       # The CI run's own smoke and regression reports, next to the committed headline runs from the laptop.
-      - run: node scripts/build-site.mjs site ci-results results
+      - run: node scripts/build-site.mjs site ci-results results site/history/history.jsonl
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: site
