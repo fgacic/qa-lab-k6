@@ -9,7 +9,7 @@
 #
 # usage: scripts/run.sh <scenario> [extra k6 args]      e.g. scripts/run.sh average
 #   MAX_LOAD=4      heavy scenarios wait until the host's 1-minute load is below this (other jobs share the machine)
-#   LOAD_WAIT_MIN   how long to wait for that, in minutes (default 60), before giving up with exit code 3
+#   LOAD_WAIT_MIN   how long to wait for that, in awake minutes (default 60), before giving up with exit code 3
 #   RUN_LABEL       appended to the run id, e.g. RUN_LABEL=with-writes
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -23,13 +23,15 @@ script="scenarios/${scenario}.js"
 case "$scenario" in smoke|regression|cache) heavy=0 ;; *) heavy=1 ;; esac
 if [[ "$heavy" == 1 && "${SKIP_LOAD_GUARD:-0}" != 1 ]]; then
   max="${MAX_LOAD:-4}"
-  deadline=$(( $(date +%s) + ${LOAD_WAIT_MIN:-60} * 60 ))
+  # Counted in checks, not wall-clock time: if the Mac sleeps, the clock jumps and a deadline would expire unseen.
+  checks_left=$(( ${LOAD_WAIT_MIN:-60} * 2 ))
   until awk -v l="$(scripts/load1.sh)" -v m="$max" 'BEGIN { exit !(l < m) }'; do
-    if (( $(date +%s) > deadline )); then
+    checks_left=$(( checks_left - 1 ))
+    if (( checks_left <= 0 )); then
       echo "host load stayed at or above $max; not running $scenario (its numbers would measure the other jobs)" >&2
       exit 3
     fi
-    echo "host 1-minute load $(scripts/load1.sh) >= $max; waiting before $scenario…"
+    echo "host 1-minute load $(scripts/load1.sh) >= $max; waiting before ${scenario}…"
     sleep 30
   done
 fi
@@ -63,8 +65,11 @@ trap 'kill "$sampler" 2>/dev/null || true' EXIT
 
 echo "running $scenario → $dir"
 set +e
+# On macOS, caffeinate keeps the machine from idle-sleeping while k6 runs: a sleep mid-run would freeze k6 and the
+# stack together and leave a gap that reads like a result. On Linux (CI) there is nothing to prevent.
+awake=(); command -v caffeinate >/dev/null && awake=(caffeinate -i)
 RESULTS_DIR="$dir" K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_PORT=-1 K6_WEB_DASHBOARD_EXPORT="$dir/report.html" \
-  k6 run --out "json=$dir/metrics.json.gz" "$@" "$script"
+  ${awake[@]+"${awake[@]}"} k6 run --out "json=$dir/metrics.json.gz" "$@" "$script"
 code=$?
 set -e
 kill "$sampler" 2>/dev/null || true

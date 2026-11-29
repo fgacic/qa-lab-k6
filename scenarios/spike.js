@@ -1,7 +1,7 @@
 // SPIKE: a sudden surge (a flash sale) from average to SPIKE_VUS in ten seconds, held a minute, dropped as fast, then
 // average load again. The question is less "is it fast during the spike" than "does it recover by itself": the
 // `recovered` phase, after 30 seconds to settle, must meet the plain SLO again. During the spike, latency may degrade
-// up to SPIKE_SLACK× but the shop must not start failing requests.
+// (see SPIKE_SLACK) but the shop must not start failing requests.
 import { CUSTOMER_POOL, SLO } from '../lib/config.js';
 import { shopperVisit } from '../lib/mix.js';
 import { perRoute, sloThresholds, SUMMARY_TREND_STATS } from '../lib/options.js';
@@ -11,7 +11,9 @@ import { deleteCustomers, shopperSetup } from '../lib/setup.js';
 import { signInAdmin } from '../lib/session.js';
 import { summaryFor } from '../lib/summary.js';
 
-const SPIKE_SLACK = 8;
+// The spike goes past the measured ceiling, so queueing is expected: a shopper may wait up to 2 s (20× the read SLO)
+// during the surge, but must not be refused.
+const SPIKE_SLACK = 20;
 // Errors allowed during the spike itself: a surge may cost a few timeouts, never a broken shop.
 const SPIKE_ERROR_RATE = 0.05;
 const plan = phasedStages(SPIKE);

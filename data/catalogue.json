@@ -1,8 +1,47 @@
 {
   "_comment": "What anonymous shoppers browse and search for. Every term returns at least one product on the seeded shop (probed 2026-11-29). Kept small on purpose: each combination is one server cache key, and a bounded set is what lets the cache warm up.",
-  "searchTerms": ["pliers", "hammer", "saw", "drill", "wrench", "screwdriver", "sander", "tape", "chisel", "measure", "bolt", "workbench"],
-  "categorySlugs": ["hand-tools", "power-tools", "other", "hammer", "pliers", "drill", "saw", "wrench"],
-  "sorts": ["name,asc", "name,desc", "price,asc", "price,desc"],
-  "priceRanges": ["price,1,20", "price,20,50", "price,50,200"],
-  "pages": [1, 2, 3]
+  "searchTerms": [
+    "pliers",
+    "hammer",
+    "saw",
+    "drill",
+    "wrench",
+    "screwdriver",
+    "sander",
+    "tape",
+    "chisel",
+    "measure",
+    "bolt",
+    "workbench"
+  ],
+  "categorySlugs": [
+    "hand-tools",
+    "power-tools",
+    "other",
+    "hammer",
+    "pliers",
+    "drill",
+    "saw",
+    "wrench"
+  ],
+  "sorts": [
+    "name,asc",
+    "name,desc",
+    "price,asc",
+    "price,desc"
+  ],
+  "priceRanges": [
+    "price,1,20",
+    "price,20,50",
+    "price,50,200"
+  ],
+  "pages": [
+    1,
+    2,
+    3
+  ],
+  "singleUnitProducts": [
+    "Thor Hammer"
+  ],
+  "_singleUnitProducts": "Toolshop allows one of these per cart (CartService: more than one is a 400). A business rule, not a load error, so the journeys that change quantities never pick them."
 }

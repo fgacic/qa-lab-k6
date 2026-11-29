@@ -11,6 +11,12 @@ import { createGunzip } from 'node:zlib';
 const dir = process.argv[2];
 if (!dir) throw new Error('usage: node scripts/timeline.mjs <results dir>');
 const BUCKET_S = Number(process.env.BUCKET_S ?? 5);
+// Host load above this during a run means another job on the machine competed for the CPU: the run is flagged noisy.
+// Our own heaviest runs (breakpoint, spike) lift the 1-minute load to about 10-17 on this 12-core laptop; a neighbour's
+// heavy job lifted it past 60 once (README "What broke").
+const NOISY_LOAD = Number(process.env.NOISY_LOAD ?? 20);
+// A gap this long between two server samples (taken every 2 s) means the machine slept or froze during the run.
+const MAX_SAMPLE_GAP_S = 30;
 // The read SLO is defined once, in lib/config.js; read it from there rather than repeating the number.
 const READ_P95_SLO = Number(/readP95:\s*(\d+)/.exec(readFileSync(new URL('../lib/config.js', import.meta.url), 'utf8'))[1]);
 
@@ -124,6 +130,8 @@ for (let i = 1; i < keys.length && !breach; i++) {
       k6_cpu_pct: round(avg(keys[i - 1], 'k6_cpu')) };
   }
 }
+const hostTs = readCsv('host.csv').map((r) => +r.ts).filter(Number.isFinite);
+const longestGap = hostTs.slice(1).reduce((gap, ts, i) => Math.max(gap, ts - hostTs[i]), 0);
 const peak = (key) => Math.max(0, ...keys.map((k) => avg(k, key) ?? 0));
 const summary = {
   bucket_s: BUCKET_S,
@@ -132,8 +140,13 @@ const summary = {
   peak_req_per_s: round(Math.max(0, ...keys.map((k) => buckets.get(k).reqs / BUCKET_S))),
   peak_cpu_pct: { api: round(peak('laravel-api_cpu')), db: round(peak('mariadb_cpu')), web: round(peak('web_cpu')), k6: round(peak('k6_cpu')) },
   peak_host_load1: round(peak('load1'), 2),
+  noisy: peak('load1') > NOISY_LOAD || longestGap > MAX_SAMPLE_GAP_S,
+  longest_sample_gap_s: longestGap,
+  noisy_load_limit: NOISY_LOAD,
   first_read_slo_breach: breach,
   phases: perPhase,
 };
 writeFileSync(`${dir}/timeline.json`, `${JSON.stringify(summary, null, 2)}\n`);
+if (longestGap > MAX_SAMPLE_GAP_S) console.warn(`timeline: the server samples stop for ${longestGap} s: the machine slept or froze mid-run; treat this run as noisy`);
+if (summary.noisy) console.warn(`timeline: host load reached ${round(peak('load1'), 2)} (> ${NOISY_LOAD}): another job competed for the CPU; treat this run as noisy`);
 console.log(`timeline: ${keys.length} buckets → ${dir}/timeline.csv; ${breach ? `read p95 first over ${READ_P95_SLO} ms at ${breach.req_per_s} req/s` : 'read p95 stayed inside the SLO'}`);

@@ -1,0 +1,15 @@
+{
+  "scenario": "soak",
+  "run_id": "20261129T010340Z",
+  "started_utc": "2026-11-29T01:03:40Z",
+  "machine": "local machine",
+  "host": "local laptop",
+  "host_cpus": 12,
+  "docker_cpus": 12,
+  "docker_mem_gib": 7.7,
+  "load1_at_start": 4.15,
+  "k6": "v2.3.0",
+  "toolshop_ref": "ae7caecb811dd8952c09d997e69be7cb946ecd44",
+  "lab_commit": "d922ea2",
+  "k6_args": ""
+}

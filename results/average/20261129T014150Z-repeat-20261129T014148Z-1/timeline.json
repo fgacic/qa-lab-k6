@@ -1,0 +1,64 @@
+{
+  "bucket_s": 5,
+  "read_p95_slo_ms": 100,
+  "duration_s": 405,
+  "peak_req_per_s": 105.8,
+  "peak_cpu_pct": {
+    "api": 90,
+    "db": 6.5,
+    "web": 3.7,
+    "k6": 30.2
+  },
+  "peak_host_load1": 4.65,
+  "noisy": false,
+  "longest_sample_gap_s": 5,
+  "noisy_load_limit": 20,
+  "first_read_slo_breach": null,
+  "phases": {
+    "setup": {
+      "seconds": 5,
+      "requests": 27,
+      "req_per_s": 5.3,
+      "read_p50_ms": "",
+      "read_p95_ms": "",
+      "read_p99_ms": "",
+      "unexpected": 0
+    },
+    "ramp-up": {
+      "seconds": 65,
+      "requests": 3211,
+      "req_per_s": 49.8,
+      "read_p50_ms": 7.5,
+      "read_p95_ms": 13.7,
+      "read_p99_ms": 20.3,
+      "unexpected": 0
+    },
+    "steady": {
+      "seconds": 305,
+      "requests": 29378,
+      "req_per_s": 96.2,
+      "read_p50_ms": 6.6,
+      "read_p95_ms": 10.8,
+      "read_p99_ms": 14,
+      "unexpected": 1
+    },
+    "ramp-down": {
+      "seconds": 34,
+      "requests": 1554,
+      "req_per_s": 46.3,
+      "read_p50_ms": 7.6,
+      "read_p95_ms": 14.2,
+      "read_p99_ms": 20.4,
+      "unexpected": 0
+    },
+    "teardown": {
+      "seconds": 5,
+      "requests": 20,
+      "req_per_s": 4,
+      "read_p50_ms": "",
+      "read_p95_ms": "",
+      "read_p99_ms": "",
+      "unexpected": 0
+    }
+  }
+}

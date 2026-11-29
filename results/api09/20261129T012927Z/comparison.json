@@ -1,0 +1,103 @@
+{
+  "afterWriteSeconds": 3,
+  "readsOnly": {
+    "dir": "results/cache-flush/20261129T012929Z-reads-only-20261129T012927Z",
+    "meta": {
+      "scenario": "cache-flush",
+      "run_id": "20261129T012929Z-reads-only-20261129T012927Z",
+      "started_utc": "2026-11-29T01:29:29Z",
+      "machine": "local machine",
+      "host": "local laptop",
+      "host_cpus": 12,
+      "docker_cpus": 12,
+      "docker_mem_gib": 7.7,
+      "load1_at_start": 3.42,
+      "k6": "v2.3.0",
+      "toolshop_ref": "ae7caecb811dd8952c09d997e69be7cb946ecd44",
+      "lab_commit": "d922ea2",
+      "k6_args": "-e WRITES=0"
+    },
+    "reads": {
+      "n": 36001,
+      "p50": 5.531,
+      "p95": 7.152,
+      "p99": 8.026,
+      "max": 31.626
+    },
+    "afterWrite": {
+      "n": 0,
+      "p50": null,
+      "p95": null,
+      "p99": null,
+      "max": null
+    },
+    "otherReads": {
+      "n": 36001,
+      "p50": 5.531,
+      "p95": 7.152,
+      "p99": 8.026,
+      "max": 31.626
+    },
+    "writes": 0,
+    "revokedAccepted": 0,
+    "revokedRefused": 61,
+    "errors": {},
+    "server": {
+      "api_cpu": 58.84833333333332,
+      "db_cpu": 0.35666666666666674,
+      "db_qps": 4.663333333333335,
+      "cache_files": 151.2,
+      "cache_files_min": 151
+    }
+  },
+  "withWrites": {
+    "dir": "results/cache-flush/20261129T013534Z-with-writes-20261129T012927Z",
+    "meta": {
+      "scenario": "cache-flush",
+      "run_id": "20261129T013534Z-with-writes-20261129T012927Z",
+      "started_utc": "2026-11-29T01:35:34Z",
+      "machine": "local machine",
+      "host": "local laptop",
+      "host_cpus": 12,
+      "docker_cpus": 12,
+      "docker_mem_gib": 7.7,
+      "load1_at_start": 3.18,
+      "k6": "v2.3.0",
+      "toolshop_ref": "ae7caecb811dd8952c09d997e69be7cb946ecd44",
+      "lab_commit": "d922ea2",
+      "k6_args": "-e WRITES=1"
+    },
+    "reads": {
+      "n": 36001,
+      "p50": 5.785,
+      "p95": 7.999,
+      "p99": 9.433,
+      "max": 28.469
+    },
+    "afterWrite": {
+      "n": 7200,
+      "p50": 6.167,
+      "p95": 9.048,
+      "p99": 10.063,
+      "max": 25.127
+    },
+    "otherReads": {
+      "n": 28801,
+      "p50": 5.724,
+      "p95": 7.296,
+      "p99": 8.859,
+      "max": 28.469
+    },
+    "writes": 20,
+    "revokedAccepted": 53,
+    "revokedRefused": 7,
+    "errors": {},
+    "server": {
+      "api_cpu": 61.690000000000005,
+      "db_cpu": 1.1999999999999997,
+      "db_qps": 65.33500000000001,
+      "cache_files": 126.66666666666667,
+      "cache_files_min": 46
+    }
+  }
+}
