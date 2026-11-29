@@ -15,12 +15,15 @@ const runs = dirs.map((dir) => {
   const t = readJson(`${dir}/timeline.json`);
   return { dir, load1_at_start: readJson(`${dir}/meta.json`).load1_at_start, peak_host_load1: t.peak_host_load1, noisy: Boolean(t.noisy), ...p };
 });
+// A run with no host-load sample (a very short run) has a null peak: shown as an en dash, never 0, and not noisy.
+const peakText = (r) => (r.peak_host_load1 === null || r.peak_host_load1 === undefined ? '–' : r.peak_host_load1);
+const loadText = (r) => `${r.load1_at_start} / ${peakText(r)}${peakText(r) === '–' ? ' (no samples)' : ''}`;
 // Runs where another job competed for the CPU are listed but left out of the spread: they measure the neighbour.
 const clean = runs.filter((r) => !r.noisy);
 const minClean = Number(process.env.MIN_CLEAN ?? 2);
 if (!Number.isInteger(minClean) || minClean < 2) throw new Error(`MIN_CLEAN must be an integer of at least 2, got "${process.env.MIN_CLEAN}"`);
 if (clean.length < minClean) {
-  const noisy = runs.filter((r) => r.noisy).map((r) => `${r.dir} (peak load ${r.peak_host_load1})`).join(', ') || 'none';
+  const noisy = runs.filter((r) => r.noisy).map((r) => `${r.dir} (peak load ${peakText(r)})`).join(', ') || 'none';
   throw new Error(`only ${clean.length} clean run(s) of ${runs.length}, need ${minClean}; noisy: ${noisy}. Rerun on a quiet machine`);
 }
 const cols = [
@@ -39,7 +42,7 @@ const md = `# Repeatability: ${runs.length} runs (${clean.length} clean), phase 
 
 | run | host load at start / peak | ${cols.map(([, l]) => l).join(' | ')} | unexpected |
 |---|---|${cols.map(() => '---').join('|')}|---|
-${runs.map((r) => `| \`${r.dir}\`${r.noisy ? ' (noisy, left out)' : ''} | ${r.load1_at_start} / ${r.peak_host_load1} | ${cols.map(([k]) => fmt(r[k])).join(' | ')} | ${r.unexpected} |`).join('\n')}
+${runs.map((r) => `| \`${r.dir}\`${r.noisy ? ' (noisy, left out)' : ''} | ${loadText(r)} | ${cols.map(([k]) => fmt(r[k])).join(' | ')} | ${r.unexpected} |`).join('\n')}
 
 | across the ${clean.length} clean runs | ${cols.map(([, l]) => l).join(' | ')} |
 |---|${cols.map(() => '---').join('|')}|

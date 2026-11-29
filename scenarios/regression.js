@@ -1,13 +1,13 @@
 // REGRESSION (CI): a short, light run on every push that catches a change making the API clearly slower or broken.
 // A steady arrival rate of catalogue reads plus a few shoppers running the whole journey mix, for two minutes.
-// The GitHub runner is shared and k6 runs on the same 4 vCPUs as the stack, so the thresholds are the SLO with
-// CI_SLACK× headroom: a regression has to be large to fail, and noise alone should never fail it. The runner's speed
-// is not measured yet (no CI run exists), so CI_SLACK is a first guess. Small regressions are the job of the trend
-// drift check (scripts/trend.mjs), not of this hard gate.
+// The GitHub runner is shared and k6 runs on the same 4 vCPUs as the stack, so the limits are explicit
+// (REGRESSION_LIMITS in lib/profiles.js: read p95 75 ms, ~5x the laptop's measured 15.8 ms), not the SLO times a
+// factor. They are PROVISIONAL: recalibrate from the first CI runs recorded by scripts/trend.mjs. Small regressions
+// are the job of the trend drift check, not of this hard gate, which only catches a clear break.
 import { shopperVisit } from '../lib/mix.js';
 import { perRoute, sloThresholds, SUMMARY_TREND_STATS } from '../lib/options.js';
 import { tagPhase } from '../lib/phases.js';
-import { CI_SLACK, MAX_DROPPED_ITERATIONS, REGRESSION, SETUP_TIMEOUT, TEARDOWN_TIMEOUT } from '../lib/profiles.js';
+import { MAX_DROPPED_ITERATIONS, REGRESSION, REGRESSION_LIMITS, SETUP_TIMEOUT, TEARDOWN_TIMEOUT } from '../lib/profiles.js';
 import { catalogueRead } from '../lib/reads.js';
 import { deleteCustomers, shopperSetup } from '../lib/setup.js';
 import { signInAdmin } from '../lib/session.js';
@@ -21,7 +21,7 @@ export const options = {
     shoppers: { executor: 'constant-vus', exec: 'shop', vus: shoppers, duration },
   },
   thresholds: {
-    ...sloThresholds({ slack: CI_SLACK }),
+    ...sloThresholds({ limits: REGRESSION_LIMITS }),
     // If the runner cannot even start the planned reads, the run did not test what it claims.
     dropped_iterations: [`count<${MAX_DROPPED_ITERATIONS}`],
     ...perRoute(),
@@ -45,4 +45,4 @@ export function shop(ctx) {
 
 export const teardown = (ctx) => deleteCustomers(signInAdmin(), ctx.customers);
 
-export const handleSummary = summaryFor('regression', `CI regression: ${readRate} reads/s plus ${shoppers} shoppers for ${duration}; SLO with ${CI_SLACK}× headroom.`);
+export const handleSummary = summaryFor('regression', `CI regression: ${readRate} reads/s plus ${shoppers} shoppers for ${duration}; read p95 limit ${REGRESSION_LIMITS.readP95} ms (provisional, see lib/profiles.js).`);

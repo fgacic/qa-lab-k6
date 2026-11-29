@@ -9,6 +9,7 @@
 import { SLO } from '../lib/config.js';
 import { categorySlugs, pages, searchTerms, sorts } from '../lib/data.js';
 import { check } from 'k6';
+import { Counter, Gauge } from 'k6/metrics';
 import { get } from '../lib/http.js';
 import { SUMMARY_TREND_STATS } from '../lib/options.js';
 import { tagPhase } from '../lib/phases.js';
@@ -20,13 +21,19 @@ import { summaryFor } from '../lib/summary.js';
 const PUBLIC = 'public';
 const MAX_AGE = 'max-age=120';
 // Warm reads must be at least this much faster than cold at the median, or the cache has stopped working. Measured
-// 1.4x (cold 6.8 ms, warm 4.7 ms) on the seeded shop: most of a request is Laravel booting, not the query the cache
+// 1.4x (cold 6.4-6.6 ms, warm 4.5-4.6 ms over three runs) on the seeded shop: most of a request is Laravel booting, not the query the cache
 // saves, so the bar sits below that.
 const WARM_SPEEDUP = 1.15;
 // The cold pass is only cold if the cache really was empty. Per key, cold must be slower than warm; a few keys can tie
 // or flip on noise at ~5 ms, so 80% of keys must show it. Below that the pass was warmed already and the speed-up
 // means nothing.
 const COLD_SLOWER_SHARE = 0.8;
+// The verdict as metrics, so it lands in summary.json (committed with the run) and not only in the console.
+const keysTotal = new Counter('cache_keys_total');
+const keysColdSlower = new Counter('cache_keys_cold_slower');
+const medianColdMs = new Gauge('cache_median_cold_ms');
+const medianWarmMs = new Gauge('cache_median_warm_ms');
+const medianRevalidatedMs = new Gauge('cache_median_revalidated_ms');
 const SETUP_LIST_QUERY = 'sort=name,asc';
 
 export const options = {
@@ -98,6 +105,11 @@ export default function (ctx) {
   const slower = ctx.paths.filter(([path]) => cold.byPath[path] > warm.byPath[path]).length;
   const share = slower / ctx.paths.length;
   console.log(`cache: cold slower than warm for ${slower} of ${ctx.paths.length} keys (${(share * 100).toFixed(0)}%)`);
+  keysTotal.add(ctx.paths.length);
+  keysColdSlower.add(slower);
+  medianColdMs.add(cold.median);
+  medianWarmMs.add(warm.median);
+  medianRevalidatedMs.add(revalidated.median);
   check(null, { [`cold slower than warm for at least ${COLD_SLOWER_SHARE * 100}% of keys (the cold pass was cold)`]: () => share >= COLD_SLOWER_SHARE });
   check(null, { [`warm reads at least ${WARM_SPEEDUP}x faster than cold`]: () => speedup >= WARM_SPEEDUP });
 }

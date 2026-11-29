@@ -1,6 +1,7 @@
 // SPIKE: a sudden surge (a flash sale) from average to SPIKE_VUS in ten seconds, held a minute, dropped as fast, then
 // average load again. The question is less "is it fast during the spike" than "does it recover by itself": the
-// `recovered` phase, after 30 seconds to settle, must meet the plain SLO again. During the spike, latency may degrade
+// `recovered` phase, after 30 seconds to settle, must meet the plain SLO again. The `baseline` minute at average load
+// (after a separate, unjudged `ramp-up` minute) is judged too, so recovery is compared with a real steady state. During the spike, latency may degrade
 // (see SPIKE_SLACK) but the shop must not start failing requests.
 import { SLO } from '../lib/config.js';
 import { shopperVisit } from '../lib/mix.js';
@@ -12,7 +13,7 @@ import { signInAdmin } from '../lib/session.js';
 import { summaryFor } from '../lib/summary.js';
 
 // Limits fixed BEFORE the run, from the stress measurements. 1000 shoppers send ~740 req/s, about twice the rate where
-// the mix showed 204-413 ms tail buckets under stress, so queueing is expected. Read p95 may degrade to 5x the SLO
+// the mix showed 177-415 ms tail buckets under stress, so queueing is expected. Read p95 may degrade to 5x the SLO
 // (500 ms) during the surge, but the shop must not start failing. (The first spike, 600 shoppers / 443 req/s, measured
 // 15.7 ms, so its old 2 s limit could not fail and nothing was tested.)
 const SPIKE_SLACK = 5;
@@ -25,7 +26,7 @@ export const options = {
   thresholds: {
     // Recovery: back inside the plain SLO once the surge is gone.
     ...sloThresholds({ phase: 'recovered' }),
-    // The baseline before the surge met the SLO too, so "recovered" compares like with like.
+    // The steady minute before the surge (not the ramp-up) must meet the SLO too, so "recovered" compares like with like.
     'http_req_duration{kind:read,phase:baseline}': [`p(95)<${SLO.readP95}`],
     'http_req_duration{kind:read,phase:spike}': [`p(95)<${SLO.readP95 * SPIKE_SLACK}`],
     'unexpected_status{phase:spike}': [`rate<${SPIKE_ERROR_RATE}`],

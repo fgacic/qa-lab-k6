@@ -13,11 +13,10 @@ const PAD = { top: 20, right: 64, bottom: 40, left: 52 };
 const DRIFT_WINDOW = 10;
 const DRIFT_RATIO = 1.3;
 const Y_TICKS = 4;
-// The CI hard gate on read p95: the read SLO (lib/config.js) times the CI slack (lib/profiles.js), read from those
-// files so the caption can never disagree with what CI enforces.
+// The CI hard gate on read p95, read from lib/profiles.js (REGRESSION_READ_P95_MS) so the caption can never disagree
+// with what CI enforces.
 const source = (file) => readFileSync(new URL(`../lib/${file}`, import.meta.url), 'utf8');
-const CI_READ_GATE_MS =
-  Number(/readP95:\s*(\d+)/.exec(source('config.js'))[1]) * Number(/CI_SLACK\s*=\s*(\d+)/.exec(source('profiles.js'))[1]);
+const CI_READ_GATE_MS = Number(/REGRESSION_READ_P95_MS\s*=\s*(\d+)/.exec(source('profiles.js'))[1]);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const median = (v) => {

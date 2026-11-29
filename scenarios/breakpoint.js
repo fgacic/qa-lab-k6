@@ -14,7 +14,8 @@ import { catalogueIds } from '../lib/setup.js';
 import { summaryFor } from '../lib/summary.js';
 
 const { startRate, step, stepDuration, maxRate, maxVUs, preAllocatedVUs } = BREAKPOINT;
-// One stage per step: +step reads per second every stepDuration, a staircase to maxRate.
+// One stage per step: +step reads per second every stepDuration. ramping-arrival-rate interpolates linearly between stage targets, so this
+// is a linear ramp (+50/s per 20 s), not a staircase of flat steps, up to maxRate.
 const stages = [];
 for (let rate = startRate + step; rate <= maxRate; rate += step) stages.push({ duration: stepDuration, target: rate });
 // Abort only after the ramp has run this long, so start-up noise in the first seconds cannot end the test.
