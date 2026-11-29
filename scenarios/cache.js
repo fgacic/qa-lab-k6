@@ -12,6 +12,7 @@ import { check } from 'k6';
 import { get } from '../lib/http.js';
 import { SUMMARY_TREND_STATS } from '../lib/options.js';
 import { tagPhase } from '../lib/phases.js';
+import { CACHE_MAX_DURATION } from '../lib/profiles.js';
 import { catalogueIds } from '../lib/setup.js';
 import { summaryFor } from '../lib/summary.js';
 
@@ -24,7 +25,7 @@ const WARM_SPEEDUP = 1.15;
 const SETUP_LIST_QUERY = 'sort=name,asc';
 
 export const options = {
-  scenarios: { passes: { executor: 'per-vu-iterations', vus: 1, iterations: 1, maxDuration: '5m' } },
+  scenarios: { passes: { executor: 'per-vu-iterations', vus: 1, iterations: 1, maxDuration: CACHE_MAX_DURATION } },
   thresholds: {
     // Each pass must answer correctly; the latency comparison is the result, not a pass/fail limit, except that warm
     // and revalidated reads must stay inside the read SLO.

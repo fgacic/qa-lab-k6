@@ -11,13 +11,14 @@ import { SLO } from '../lib/config.js';
 import { probeRevokedToken, writeProduct, writerTarget } from '../lib/api09.js';
 import { perRoute, sloThresholds, SUMMARY_TREND_STATS } from '../lib/options.js';
 import { seconds } from '../lib/phases.js';
-import { API09 } from '../lib/profiles.js';
+import { API09, MAX_DROPPED_ITERATIONS, SETUP_TIMEOUT, TEARDOWN_TIMEOUT } from '../lib/profiles.js';
 import { catalogueRead } from '../lib/reads.js';
-import { catalogueIds, registerCustomers } from '../lib/setup.js';
+import { signInAdmin } from '../lib/session.js';
+import { catalogueIds, deleteCustomers, registerCustomers } from '../lib/setup.js';
 import { summaryFor } from '../lib/summary.js';
 
 const WRITES = __ENV.WRITES === '1';
-const { readRate, warmup, measure, writeEverySeconds, maxVUs } = API09;
+const { readRate, warmup, measure, writeEverySeconds, maxVUs, preAllocatedVUs, sideVUs, sideRate } = API09;
 // The probe's pace: often enough to see each flush (writes come every 15 s), rare enough to add no load.
 const PROBE_EVERY = '5s';
 
@@ -28,19 +29,19 @@ const reads = (duration, startTime, phase) => ({
   timeUnit: '1s',
   duration,
   startTime,
-  preAllocatedVUs: 20,
+  preAllocatedVUs,
   maxVUs,
   tags: { phase },
 });
 const everyMeasure = (exec, timeUnit) => ({
   executor: 'constant-arrival-rate',
   exec,
-  rate: 1,
+  rate: sideRate,
   timeUnit,
   duration: measure,
   startTime: warmup,
-  preAllocatedVUs: 1,
-  maxVUs: 1,
+  preAllocatedVUs: sideVUs,
+  maxVUs: sideVUs,
   tags: { phase: 'measure' },
 });
 
@@ -54,7 +55,10 @@ export const options = {
   thresholds: {
     // The read SLO in the measured window. Expected to hold in the baseline; whether it holds with writes is the
     // experiment's question, so that run's exit code is part of its result.
-    ...sloThresholds(1, 'measure'),
+    // Reads only: the scenario sends no cart writes or checkouts, so no such limit may pass on zero samples.
+    ...sloThresholds({ phase: 'measure', kinds: ['read'] }),
+    // A run that could not start its planned reads would compare two different loads, not the cost of the writes.
+    dropped_iterations: [`count<${MAX_DROPPED_ITERATIONS}`],
     // Without writes nothing may flush the cache, so a signed-out token must never be accepted.
     ...(WRITES ? {} : { revoked_token_accepted: ['count==0'] }),
     // Proves the writer really wrote: a "with writes" run with no writes would compare two baselines.
@@ -63,12 +67,17 @@ export const options = {
     ...perRoute(),
   },
   summaryTrendStats: SUMMARY_TREND_STATS,
+  setupTimeout: SETUP_TIMEOUT,
+  teardownTimeout: TEARDOWN_TIMEOUT,
 };
 
 export function setup() {
   const productIds = catalogueIds();
   return { productIds, target: writerTarget(productIds[0]), probeAccount: registerCustomers(1)[0] };
 }
+
+// The probe account has no orders, so the admin can delete it (the same helper the shopper scenarios use).
+export const teardown = (ctx) => deleteCustomers(signInAdmin(), [ctx.probeAccount]);
 
 export const read = (ctx) => catalogueRead(ctx);
 export const write = (ctx) => writeProduct(ctx.target);

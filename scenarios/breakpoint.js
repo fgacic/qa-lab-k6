@@ -7,12 +7,12 @@
 import { SLO } from '../lib/config.js';
 import { perRoute, SUMMARY_TREND_STATS } from '../lib/options.js';
 import { seconds, tagPhase } from '../lib/phases.js';
-import { BREAKPOINT } from '../lib/profiles.js';
+import { BREAKPOINT, MAX_DROPPED_ITERATIONS } from '../lib/profiles.js';
 import { catalogueRead } from '../lib/reads.js';
 import { catalogueIds } from '../lib/setup.js';
 import { summaryFor } from '../lib/summary.js';
 
-const { startRate, step, stepDuration, maxRate, maxVUs } = BREAKPOINT;
+const { startRate, step, stepDuration, maxRate, maxVUs, preAllocatedVUs } = BREAKPOINT;
 // One stage per step: +step reads per second every stepDuration, a staircase to maxRate.
 const stages = [];
 for (let rate = startRate + step; rate <= maxRate; rate += step) stages.push({ duration: stepDuration, target: rate });
@@ -23,11 +23,14 @@ const BREAK_ERROR_RATE = 0.05;
 
 export const options = {
   scenarios: {
-    breakpoint: { executor: 'ramping-arrival-rate', startRate, timeUnit: '1s', preAllocatedVUs: 50, maxVUs, stages },
+    breakpoint: { executor: 'ramping-arrival-rate', startRate, timeUnit: '1s', preAllocatedVUs, maxVUs, stages },
   },
   thresholds: {
     'http_req_duration{kind:read}': [{ threshold: `p(95)<${SLO.readP95}`, abortOnFail: true, delayAbortEval: ABORT_GRACE }],
     unexpected_status: [{ threshold: `rate<${BREAK_ERROR_RATE}`, abortOnFail: true, delayAbortEval: ABORT_GRACE }],
+    // Dropped iterations near the ceiling are part of saturation (every VU stuck waiting), so they end the run like a
+    // breach does, with the same grace. A run that drops them is no longer measuring what it plans to send.
+    dropped_iterations: [{ threshold: `count<${MAX_DROPPED_ITERATIONS}`, abortOnFail: true, delayAbortEval: ABORT_GRACE }],
     ...perRoute(),
   },
   summaryTrendStats: SUMMARY_TREND_STATS,

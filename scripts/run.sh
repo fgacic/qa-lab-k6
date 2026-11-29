@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Runs one scenario with everything a result needs, into results/<scenario>/<run id>/:
 #   summary.json, summary.md  k6's end-of-test summary (handleSummary in lib/summary.js)
-#   report.html               k6's web dashboard export: latency, throughput and VUs over time
+#   report.html               k6's web dashboard export: latency, throughput and VUs over time (not written for runs too short to chart)
 #   docker-stats.csv, mariadb.csv, host.csv   the server side, sampled during the run (scripts/sample-server.sh)
 #   timeline.csv, timeline.json               k6 and the server lined up in 5-second buckets (scripts/timeline.mjs)
-#   meta.json                 when, on what machine, at which load, against which Toolshop commit
+#   meta.json                 when, on what machine, at which load (start and end, and the load guard's verdict), with which
+#                             lab commit ("-dirty" if uncommitted changes), and whether report.html exists
 # Exits with k6's own code, so a breached threshold fails the caller (CI, npm run, the gate).
 #
 # usage: scripts/run.sh <scenario> [extra k6 args]      e.g. scripts/run.sh average
@@ -21,7 +22,15 @@ script="scenarios/${scenario}.js"
 
 # Light scenarios run whatever the load; everything else measures capacity and would measure the neighbours instead.
 case "$scenario" in smoke|regression|cache) heavy=0 ;; *) heavy=1 ;; esac
-if [[ "$heavy" == 1 && "${SKIP_LOAD_GUARD:-0}" != 1 ]]; then
+# The guard's verdict goes into meta.json, so a result says whether the host was checked before it ran.
+if [[ "$heavy" == 0 ]]; then
+  load_guard="not applied: light scenario"
+elif [[ "${SKIP_LOAD_GUARD:-0}" == 1 ]]; then
+  load_guard="skipped: recovery runs straight after the breakpoint"
+else
+  load_guard="passed"
+fi
+if [[ "$load_guard" == passed ]]; then
   max="${MAX_LOAD:-4}"
   # Counted in checks, not wall-clock time: if the Mac sleeps, the clock jumps and a deadline would expire unseen.
   checks_left=$(( ${LOAD_WAIT_MIN:-60} * 2 ))
@@ -40,24 +49,9 @@ run_id="$(date -u +%Y%m%dT%H%M%SZ)${RUN_LABEL:+-$RUN_LABEL}"
 dir="results/${scenario}/${run_id}"
 mkdir -p "$dir"
 
-machine="$( (sysctl -n machdep.cpu.brand_string 2>/dev/null || grep -m1 'model name' /proc/cpuinfo | cut -d: -f2) | xargs)"
-cat > "$dir/meta.json" <<JSON
-{
-  "scenario": "$scenario",
-  "run_id": "$run_id",
-  "started_utc": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-  "machine": "$machine",
-  "host": "$( [[ -n "${CI:-}" ]] && echo "GitHub Actions runner (shared)" || echo "local laptop" )",
-  "host_cpus": $(getconf _NPROCESSORS_ONLN),
-  "docker_cpus": $(docker info --format '{{.NCPU}}'),
-  "docker_mem_gib": $(docker info --format '{{.MemTotal}}' | awk '{ printf "%.1f", $1 / 1073741824 }'),
-  "load1_at_start": $(scripts/load1.sh),
-  "k6": "$(k6 version | head -1 | awk '{ print $2 }')",
-  "toolshop_ref": "$(grep '^TOOLSHOP_REF=' toolshop.config | cut -d= -f2)",
-  "lab_commit": "$(git rev-parse --short HEAD 2>/dev/null || echo none)",
-  "k6_args": "$*"
-}
-JSON
+# shellcheck source=scripts/write-meta.sh
+source scripts/write-meta.sh
+write_meta "$dir" "$@"
 
 scripts/sample-server.sh "$dir" &
 sampler=$!
@@ -76,5 +70,6 @@ kill "$sampler" 2>/dev/null || true
 wait "$sampler" 2>/dev/null || true
 
 node scripts/timeline.mjs "$dir" || echo "timeline: could not build $dir/timeline.csv" >&2
+finish_meta "$dir" || echo "meta: could not finish $dir/meta.json" >&2
 echo "k6 exit code $code; results in $dir"
 exit "$code"

@@ -13,9 +13,9 @@ k6 load tests for the Toolshop practice shop's API, run against a self-hosted co
 |---|---|---|---|
 | Smoke | `scenarios/smoke.js` | 1 user, every journey in turn, 1 min | the full SLO holds and no request gets an unexpected answer |
 | Average load | `scenarios/average.js` | 120 shoppers (~95 req/s), 6.5 min | the SLO holds in the steady phase |
-| Stress | `scenarios/stress.js` | 300 shoppers (2.5×), held 4 min | latency stays within 4× the SLO, with no more errors than normal |
+| Stress | `scenarios/stress.js` | 450 shoppers (~330 req/s, close to the measured ceiling), held 4 min | latency may degrade to 3× the SLO, but errors may not rise above normal |
 | Spike | `scenarios/spike.js` | 120 → 600 shoppers in 10 s, held 1 min, back to 120 | the shop stops failing requests during the surge and meets the plain SLO again after it |
-| Breakpoint | `scenarios/breakpoint.js` | reads rising 50 → 1200/s (+25 every 20 s), stops when the SLO breaks | it finds the ceiling (exit 99 by design), and `recovery.js` meets the SLO right after |
+| Breakpoint | `scenarios/breakpoint.js` | reads rising 50 → 1200/s (+25 every 20 s), stops when the SLO breaks | it finds the ceiling (exit 99 by design), and `recovery.js` (90 reads/s, the average-load rate) meets the SLO right after |
 | Soak | `scenarios/soak.js` | 120 shoppers for 25 min | the early, middle and late windows each meet the SLO |
 | API-09 experiment | `scenarios/cache-flush.js` | 120 reads/s, once without and once with an admin product write every 15 s | the reads-only baseline meets the SLO; the comparison is the result |
 | Cache effect | `scenarios/cache.js` | 1 user: 147 distinct reads, cold, warm, then revalidated by ETag | warm reads are measurably faster and every read carries `public, max-age=120` and an ETag |
@@ -29,7 +29,7 @@ The shoppers run a weighted journey mix (`lib/mix.js`), with think time randomis
 | Search | 20% | a search term, then its second page |
 | Product detail | 20% | a product and its related products |
 | Cart | 12% | create, add two products, change a quantity, remove a line, read it back |
-| Account | 8% | sign in (once per user, renewed before the 5-minute token expires), profile, orders, favourites |
+| Account | 8% | profile, orders, favourites. Each virtual user registers its own customer account, signs in once and renews before the 5-minute token expires. Seeded accounts are never signed in to in a loop: three failures lock an account |
 | Checkout | 5% | a cart turned into an invoice, then the order read back |
 
 **SLO** (`lib/config.js`): read p95 < 100 ms and p99 < 250 ms; writes p95 < 300 ms; checkout p95 < 500 ms; under 1% unexpected answers. Each limit is set at about 4–10× the p95 measured on a quiet machine, so a real slowdown breaks it and laptop noise does not.
@@ -46,7 +46,7 @@ The shoppers run a weighted journey mix (`lib/mix.js`), with think time randomis
 
 The hosted practicesoftwaretesting.com has no statement allowing load, and its licence only permits private, non-commercial copies. Load testing a site you don't run is not acceptable, so every request goes to a Docker stack on 127.0.0.1. `lib/config.js` refuses any other `BASE_URL` before a single request is sent. The research behind choosing this target, rather than Grafana's QuickPizza, is that it continues the story: the UI lab and the API lab found defects in this exact build, and this lab measures them under load.
 
-**The numbers are relative, not absolute capacity.** They come from one laptop (local machine, 12 cores, Docker given 12 CPUs and 8 GB), with k6 running on the same machine as the stack. Each run records the host load before and during the run (`meta.json`, `host.csv`). Heavy runs only start below a 1-minute load of 4, and a run where another job pushed the load past 20 is flagged as noisy. Numbers from CI's shared 4-vCPU runner are only a regression signal.
+**The numbers are relative, not absolute capacity.** They come from one laptop (local machine, 12 cores, Docker given 12 CPUs and 8 GB), with k6 running on the same machine as the stack. Heavy scenarios wait for a 1-minute host load below 4 before they start. Light ones (smoke, regression, cache: one user or a light rate) run regardless. Recovery skips the wait on purpose, because it must start straight after the breakpoint, so its starting load is the breakpoint's own tail. Each run records its load at start and end (`meta.json`, `host.csv`) and is flagged noisy if the load passes 20 during it. Numbers from CI's shared 4-vCPU runner are only a regression signal.
 
 ## How to run
 
@@ -68,11 +68,11 @@ npm run lint               # eslint, k6 inspect on every scenario, actionlint
 npm run toolshop:down
 ```
 
-Every run writes to `results/<scenario>/<run id>/`: k6's summary (`summary.json`, `summary.md`), its HTML report with latency over time (`report.html`), the server samples, the 5-second timeline, and `meta.json` (machine, load, Toolshop commit). CI runs smoke and the regression check on every push, and publishes the HTML reports to GitHub Pages from main. The heavy scenarios can be run there by hand (`workflow_dispatch`).
+Every run writes to `results/<scenario>/<run id>/`: k6's summary (`summary.json`, `summary.md`), its HTML report with latency over time (`report.html`), the server samples, the 5-second timeline, and `meta.json` (machine, load, Toolshop commit, and whether the HTML report exists). k6 skips the HTML report for runs too short to chart, such as the 3-second cache run. CI runs smoke and the regression check on every push, and publishes the HTML reports to GitHub Pages from main. The heavy scenarios can be run there by hand (`workflow_dispatch`).
 
 ## Results
 
-Laptop runs on 2026-11-29 (local machine, host load below 4 at the start of each run). The full runs are in `results/`.
+Laptop runs on 2026-11-29 (local machine). The starting host load of each run is in its `meta.json`. The full runs are in `results/`.
 
 | Test | Load reached | Read p95 | Errors | Verdict |
 |---|---|---|---|---|
@@ -81,11 +81,11 @@ Laptop runs on 2026-11-29 (local machine, host load below 4 at the start of each
 | Stress | 239 req/s, 300 users | 16.8 ms (stressed) | 0 | pass: it bends, it doesn't break |
 | Spike | 432 req/s, 600 users | 138 ms during the spike, 12.6 ms after | 0 | pass: back inside the SLO within the 30 s settling window |
 | Soak, 25 min | 96 req/s | 12.2 / 11.5 / 10.7 ms (early / middle / late) | 0 | pass: no drift, API memory flat at ~56 MiB |
-| Breakpoint | ceiling at ~364 reads/s | 371 ms in the breaking bucket | 0 | ceiling found; recovery at 40/s right after: p95 16.8 ms |
+| Breakpoint | ceiling at ~364 reads/s | 371 ms in the breaking bucket | 0 | ceiling found; recovery at 40/s right after: p95 16.8 ms (the script now sends 90/s) |
 
 **Capacity.** Read p95 first crossed 100 ms for two buckets in a row at **364 reads/s** (`results/breakpoint/20261129T000901Z/timeline.json`). An earlier probe with a gentler ramp (30-second steps, up to 400/s) never crossed it. The honest range on this laptop is therefore **360–400 reads/s**, and it depends on how quietly the host runs.
 
-**The first bottleneck is the API's worker pool.** At the breaking point the API container used **486% CPU**: its 5 php-fpm workers (`pm.max_children = 5`, the image's default) were all busy. MariaDB used **0–3%**, because the cache keeps reads away from it, and k6 used about 38% of one core. The laptop was not the limit. The spike test agrees: at 432 req/s the API reached 447% CPU while MariaDB stayed at 36%.
+**The first bottleneck is the API's worker pool.** At the breaking point the API container used **486% CPU**: its 5 php-fpm workers (`pm.max_children = 5`, the image's default) were all busy. MariaDB used **0–3%**, because the cache keeps reads away from it, and k6 used about 38% of one core. The laptop was not the limit. The spike test agrees: at the spike's peak the API reached 447% CPU while MariaDB peaked at 36%.
 
 **The API-09 cost.** At 120 reads/s with one product write every 15 s, against the same run without writes (`results/api09/20261129T012927Z/comparison.md`):
 
@@ -101,7 +101,7 @@ The latency cost is real but small: p95 rises 12%, and 23% in the 3 seconds afte
 
 **The cache effect.** On a freshly cleared cache, the 147 distinct reads take a median of **8.1 ms cold and 5.6 ms warm**: 1.4× faster, saving about 2.5 ms per request. Most of a request is Laravel starting up, not the query that the cache saves. Every catalogue read carries `Cache-Control: max-age=120, public` and an ETag. A revalidation with `If-None-Match` gets 304 with no body (12.7 KB saved on the first product page), but takes **5.7 ms, no faster than a warm read**: the API builds the full response before comparing ETags. So `max_age=120` helps a browser or CDN, which skips the request for two minutes, but a revalidation saves bandwidth, not server time. k6 has no HTTP cache, so every scenario here is the worst case: no client-side caching at all.
 
-**Repeatability.** _In progress: the first set of three average runs had one run invalidated by a neighbour job (left out, see "What broke"). The two clean runs agree closely: steady read p95 9.7 and 10.8 ms, a coefficient of variation of 7.6% (`results/repeatability/`). The set of three clean runs is being rerun._
+**Repeatability.** _Earlier set: three average runs, one invalidated by a neighbour job (left out, see "What broke"). The two clean runs agreed closely: steady read p95 9.7 and 10.8 ms, a coefficient of variation of 7.6% (`results/repeatability/`). The three-run set is rerun in the round-1 gate; runs flagged noisy are listed and left out of the spread._
 
 **What to investigate next.**
 - Raise `pm.max_children` and repeat the breakpoint. If the ceiling moves with the worker count, the pool is confirmed as the bottleneck. If it doesn't, the next limit is CPU.

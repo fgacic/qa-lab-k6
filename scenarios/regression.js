@@ -2,33 +2,34 @@
 // A steady arrival rate of catalogue reads plus a few shoppers running the whole journey mix, for two minutes.
 // The GitHub runner is shared and k6 runs on the same 4 vCPUs as the stack, so the thresholds are the SLO with
 // CI_SLACK× headroom: a regression has to be large to fail, and noise alone should never fail it.
-import { CUSTOMER_POOL } from '../lib/config.js';
 import { shopperVisit } from '../lib/mix.js';
 import { perRoute, sloThresholds, SUMMARY_TREND_STATS } from '../lib/options.js';
 import { tagPhase } from '../lib/phases.js';
-import { CI_SLACK, REGRESSION } from '../lib/profiles.js';
+import { CI_SLACK, MAX_DROPPED_ITERATIONS, REGRESSION, SETUP_TIMEOUT, TEARDOWN_TIMEOUT } from '../lib/profiles.js';
 import { catalogueRead } from '../lib/reads.js';
 import { deleteCustomers, shopperSetup } from '../lib/setup.js';
 import { signInAdmin } from '../lib/session.js';
 import { summaryFor } from '../lib/summary.js';
 
-const { readRate, shoppers, duration, maxVUs } = REGRESSION;
+const { readRate, shoppers, duration, maxVUs, preAllocatedVUs } = REGRESSION;
 
 export const options = {
   scenarios: {
-    reads: { executor: 'constant-arrival-rate', exec: 'read', rate: readRate, timeUnit: '1s', duration, preAllocatedVUs: 10, maxVUs },
+    reads: { executor: 'constant-arrival-rate', exec: 'read', rate: readRate, timeUnit: '1s', duration, preAllocatedVUs, maxVUs },
     shoppers: { executor: 'constant-vus', exec: 'shop', vus: shoppers, duration },
   },
   thresholds: {
-    ...sloThresholds(CI_SLACK),
+    ...sloThresholds({ slack: CI_SLACK }),
     // If the runner cannot even start the planned reads, the run did not test what it claims.
-    dropped_iterations: ['count<10'],
+    dropped_iterations: [`count<${MAX_DROPPED_ITERATIONS}`],
     ...perRoute(),
   },
   summaryTrendStats: SUMMARY_TREND_STATS,
+  setupTimeout: SETUP_TIMEOUT,
+  teardownTimeout: TEARDOWN_TIMEOUT,
 };
 
-export const setup = () => shopperSetup(Math.min(CUSTOMER_POOL, shoppers));
+export const setup = () => shopperSetup(shoppers);
 
 export function read(ctx) {
   tagPhase('steady');

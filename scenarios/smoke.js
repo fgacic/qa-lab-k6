@@ -2,7 +2,7 @@
 // It runs first in every gate and on every CI push: if it fails, a bigger test would only measure a broken script.
 // Thresholds are the full SLO with no slack, because one user on an idle stack should be well inside it.
 import { account, browse, cart, checkoutOrder, productDetail, search } from '../lib/journeys.js';
-import { SMOKE } from '../lib/profiles.js';
+import { SETUP_TIMEOUT, SMOKE, TEARDOWN_TIMEOUT } from '../lib/profiles.js';
 import { perRoute, sloThresholds, SUMMARY_TREND_STATS } from '../lib/options.js';
 import { billingAddress, catalogueIds, deleteCustomers, registerCustomers } from '../lib/setup.js';
 import { signInAdmin } from '../lib/session.js';
@@ -20,6 +20,8 @@ export const options = {
     ...perRoute(),
   },
   summaryTrendStats: SUMMARY_TREND_STATS,
+  setupTimeout: SETUP_TIMEOUT,
+  teardownTimeout: TEARDOWN_TIMEOUT,
 };
 
 export function setup() {
@@ -33,6 +35,7 @@ export default function (ctx) {
   }
 }
 
+// The checkout journey leaves an order, so the API keeps its customer (409, has an order) and a reseed clears it.
 export function teardown(ctx) {
   deleteCustomers(signInAdmin(), ctx.customers);
 }
