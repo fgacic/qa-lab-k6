@@ -1,2 +1,0 @@
-t_s,phase,vus,iter_per_s,req_per_s,read_p50_ms,read_p95_ms,write_p95_ms,all_p95_ms,unexpected,api_cpu_pct,db_cpu_pct,web_cpu_pct,db_queries_per_s,cache_files,host_load1,k6_cpu_pct
-0,cold,1,0.2,89.4,6,9.2,,9.3,0,,,,,,,
