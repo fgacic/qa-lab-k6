@@ -3,7 +3,7 @@
 // is not judged, then two minutes that are (phase `steady`). The stack was just reseeded, so the first seconds hit a
 // cold cache and every shopper signs in at once; the warm-up keeps that out of the verdict.
 // The GitHub runner is shared and k6 runs on the same 4 vCPUs as the stack, so the limits are explicit
-// (REGRESSION_LIMITS in lib/profiles.js: read p95 75 ms, ~5x the laptop's measured ~15 ms), not the SLO times a
+// (REGRESSION_LIMITS in lib/profiles.js: read p95 75 ms, ~5x the local machine's measured ~15 ms), not the SLO times a
 // factor. They are PROVISIONAL: recalibrate from the first CI runs recorded by scripts/trend.mjs. Small regressions
 // are the job of the trend drift check, not of this hard gate, which only catches a clear break.
 import { shopperVisit } from '../lib/mix.js';

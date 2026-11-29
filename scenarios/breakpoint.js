@@ -30,7 +30,7 @@ export const options = {
   thresholds: {
     'http_req_duration{kind:read}': [{ threshold: `p(95)<${SLO.readP95}`, abortOnFail: true, delayAbortEval: ABORT_GRACE }],
     unexpected_status: [{ threshold: `rate<${BREAK_ERROR_RATE}`, abortOnFail: true, delayAbortEval: ABORT_GRACE }],
-    // Dropped iterations mean the generator fell behind the planned rate (k6 or the laptop, not the API). Reported and
+    // Dropped iterations mean the generator fell behind the planned rate (k6 or the local machine, not the API). Reported and
     // failing the run, but NOT the stop condition: the first run ended here and measured k6, not the API.
     dropped_iterations: [`count<${MAX_DROPPED_ITERATIONS}`],
     ...perRoute(),

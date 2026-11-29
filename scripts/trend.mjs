@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from 'node:path';
 
 // Drift = this run's read p95 above DRIFT_RATIO × the median of the last DRIFT_WINDOW runs. 1.3: the shared runner's
-// run-to-run noise on read p95 is well under that on the laptop (CV 7.6% over three runs); a 30% jump is a change.
+// run-to-run noise on read p95 is well under that on the local machine (CV 7.6% over three runs); a 30% jump is a change.
 const DRIFT_WINDOW = 10;
 const DRIFT_RATIO = 1.3;
 // Fewer earlier runs than this and there is no baseline to drift from yet.

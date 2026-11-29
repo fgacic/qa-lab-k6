@@ -12,7 +12,7 @@ const dir = process.argv[2];
 if (!dir) throw new Error('usage: node scripts/timeline.mjs <results dir>');
 const BUCKET_S = Number(process.env.BUCKET_S ?? 5);
 // Host load above this during a run means another job on the machine competed for the CPU: the run is flagged noisy.
-// Peaks of the 1-minute load on this 12-core laptop: the committed heavy runs reach 4.5 (stress) to 9.53 (breakpoint,
+// Peaks of the 1-minute load on this 12-core local machine: the committed heavy runs reach 4.5 (stress) to 9.53 (breakpoint,
 // results/breakpoint/20261129T154852Z); earlier runs of our own reached 11.56 (38359a5:results/breakpoint/20261129T131723Z)
 // and 12.6 (the round-0 probe kept as history, results/breakpoint/20261128T234303Z). The round-0 run that reported a
 // 364 reads/s ceiling peaked at 16.61 while a neighbour job ran (c45c492:results/breakpoint/20261129T000901Z): it stayed

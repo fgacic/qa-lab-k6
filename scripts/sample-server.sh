@@ -3,7 +3,7 @@
 #   docker-stats.csv  CPU % and memory per container of the stack (100% = one core)
 #   mariadb.csv       cumulative counters from SHOW GLOBAL STATUS (queries, slow queries, threads running)
 #   cache.csv         how many entries the API's file cache holds: it drops to ~1 on every product write (API-09)
-#   host.csv          the host's 1-minute load and k6's own CPU %, to tell "the laptop is the limit" from "the API is"
+#   host.csv          the host's 1-minute load and k6's own CPU %, to tell "the local machine is the limit" from "the API is"
 # Every line starts with a Unix timestamp, so scripts/timeline.mjs can line it up with k6's own timeline.
 set -uo pipefail
 cd "$(dirname "$0")/.."
