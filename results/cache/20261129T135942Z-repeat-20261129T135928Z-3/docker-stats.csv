@@ -1,0 +1,4 @@
+ts,container,cpu_pct,mem_mib
+1795960783,web-1,2.38,12.3
+1795960783,laravel-api-1,76.17,56.7
+1795960783,mariadb-1,0.01,210.0

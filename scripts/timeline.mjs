@@ -15,7 +15,7 @@ const BUCKET_S = Number(process.env.BUCKET_S ?? 5);
 // Measured on this 12-core laptop: our own heavy runs peak at a 1-minute load of 9.1-12.6 (breakpoint 9.1 and 12.6,
 // spike 11.9, stress 11.3, soak 6.6; the average run about 4.7). The round-0 breakpoint run that reported a 364 reads/s
 // ceiling peaked at 16.6 while a neighbour job ran: it stayed under the old limit of 20, and its ceiling was not
-// reproduced on a quiet host (about 1,040 reads/s). 14 sits above our own peaks and below that contaminated run.
+// reproduced on a quiet host (read p95 crossed the SLO at about 1,022 reads/s, results/breakpoint/20261129T131723Z). 14 sits above our own peaks and below that contaminated run.
 // (A neighbour's heavy job lifted the load past 60 once; README "What broke".)
 const NOISY_LOAD = Number(process.env.NOISY_LOAD ?? 14);
 // A gap this long between two server samples (taken every 2 s) means the machine slept or froze during the run.

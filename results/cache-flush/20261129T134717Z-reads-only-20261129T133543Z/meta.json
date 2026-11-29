@@ -1,0 +1,19 @@
+{
+  "scenario": "cache-flush",
+  "run_id": "20261129T134717Z-reads-only-20261129T133543Z",
+  "started_utc": "2026-11-29T13:47:17Z",
+  "machine": "local machine",
+  "host": "local laptop",
+  "host_cpus": 12,
+  "docker_cpus": 12,
+  "docker_mem_gib": 7.7,
+  "load1_at_start": 3.56,
+  "load_guard": "passed",
+  "k6": "v2.3.0",
+  "toolshop_ref": "ae7caecb811dd8952c09d997e69be7cb946ecd44",
+  "lab_commit": "d318aed",
+  "lab_tree_clean": true,
+  "k6_args": "-e WRITES=0",
+  "load1_at_end": 3.79,
+  "report_html": true
+}
