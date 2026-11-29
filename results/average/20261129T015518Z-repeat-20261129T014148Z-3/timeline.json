@@ -11,7 +11,8 @@
   },
   "peak_host_load1": 65.84,
   "noisy": true,
-  "noisy_load_limit": 20,
+  "longest_sample_gap_s": 13,
+  "noisy_load_limit": 14,
   "first_read_slo_breach": {
     "t_s": 205,
     "vus": 120,

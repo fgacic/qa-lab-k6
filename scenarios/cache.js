@@ -7,7 +7,7 @@
 // One VU so the passes measure the cache, not contention. The comparison is in the summary per phase, and the
 // verdict check fails the run if warm reads are not clearly faster than cold ones.
 import { SLO } from '../lib/config.js';
-import { catalogue } from '../lib/data.js';
+import { categorySlugs, pages, searchTerms, sorts } from '../lib/data.js';
 import { check } from 'k6';
 import { get } from '../lib/http.js';
 import { SUMMARY_TREND_STATS } from '../lib/options.js';
@@ -20,8 +20,13 @@ import { summaryFor } from '../lib/summary.js';
 const PUBLIC = 'public';
 const MAX_AGE = 'max-age=120';
 // Warm reads must be at least this much faster than cold at the median, or the cache has stopped working. Measured
-// 1.3-1.4x on the seeded shop (50 products): most of a request is Laravel booting, not the query the cache saves.
+// 1.4x (cold 6.8 ms, warm 4.7 ms) on the seeded shop: most of a request is Laravel booting, not the query the cache
+// saves, so the bar sits below that.
 const WARM_SPEEDUP = 1.15;
+// The cold pass is only cold if the cache really was empty. Per key, cold must be slower than warm; a few keys can tie
+// or flip on noise at ~5 ms, so 80% of keys must show it. Below that the pass was warmed already and the speed-up
+// means nothing.
+const COLD_SLOWER_SHARE = 0.8;
 const SETUP_LIST_QUERY = 'sort=name,asc';
 
 export const options = {
@@ -45,9 +50,9 @@ export function setup() {
   // Sorted by name: a list key none of the passes below reads, so the cold pass starts truly cold.
   const ids = catalogueIds(SETUP_LIST_QUERY);
   const paths = [
-    ...catalogue.pages.map((p) => [`/products?page=${p}`, 'GET /products']),
-    ...catalogue.categorySlugs.flatMap((c) => catalogue.sorts.map((s) => [`/products?by_category_slug=${c}&sort=${s}&page=1`, 'GET /products?filter'])),
-    ...catalogue.searchTerms.map((q) => [`/products/search?q=${q}`, 'GET /products/search']),
+    ...[...pages].map((p) => [`/products?page=${p}`, 'GET /products']),
+    ...[...categorySlugs].flatMap((c) => [...sorts].map((s) => [`/products?by_category_slug=${c}&sort=${s}&page=1`, 'GET /products?filter'])),
+    ...[...searchTerms].map((q) => [`/products/search?q=${q}`, 'GET /products/search']),
     ...ids.map((id) => [`/products/${id}`, 'GET /products/{id}']),
     ...ids.map((id) => [`/products/${id}/related`, 'GET /products/{id}/related']),
     ['/categories/tree', 'GET /categories/tree'],
@@ -67,15 +72,17 @@ const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.l
 function pass(phase, paths, etags) {
   tagPhase(phase);
   const durations = [];
+  const byPath = {};
   const seen = {};
   for (const [path, name] of paths) {
     const res = etags
       ? get(path, { name, headers: { 'If-None-Match': etags[path] }, expect: [304], tags: { kind: 'read' } })
       : get(path, { name, checks: cacheable, tags: { kind: 'read' } });
     durations.push(res.timings.duration);
+    byPath[path] = res.timings.duration;
     seen[path] = res.headers.Etag;
   }
-  return { median: median(durations), etags: seen };
+  return { median: median(durations), byPath, etags: seen };
 }
 
 export default function (ctx) {
@@ -88,6 +95,10 @@ export default function (ctx) {
     `cache: ${ctx.paths.length} reads; median cold ${cold.median.toFixed(1)} ms, warm ${warm.median.toFixed(1)} ms ` +
       `(${speedup.toFixed(2)}x), revalidated 304 ${revalidated.median.toFixed(1)} ms`,
   );
+  const slower = ctx.paths.filter(([path]) => cold.byPath[path] > warm.byPath[path]).length;
+  const share = slower / ctx.paths.length;
+  console.log(`cache: cold slower than warm for ${slower} of ${ctx.paths.length} keys (${(share * 100).toFixed(0)}%)`);
+  check(null, { [`cold slower than warm for at least ${COLD_SLOWER_SHARE * 100}% of keys (the cold pass was cold)`]: () => share >= COLD_SLOWER_SHARE });
   check(null, { [`warm reads at least ${WARM_SPEEDUP}x faster than cold`]: () => speedup >= WARM_SPEEDUP });
 }
 

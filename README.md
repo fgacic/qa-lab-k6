@@ -5,7 +5,8 @@ k6 load tests for the Toolshop practice shop's API, run against a self-hosted co
 > **Draft for the owner to confirm.** The numbers are real and dated. The wording of "What broke" and "What I would change" is a draft in the owner's voice.
 
 - **Target:** the plain `sprint5` Toolshop API (nginx, php-fpm, MariaDB), the same commit the [UI](https://github.com/fgacic/qa-lab-playwright) and [API](https://github.com/fgacic/qa-lab-api) labs test, on `127.0.0.1:8093`. Never the public site.
-- **Headline:** the API served catalogue reads up to about **1,040 per second** on a laptop with read p95 under 30 ms (it was 8 ms at 500/s) before k6 could no longer start the planned iterations. The first bottleneck is php-fpm's pool of 5 workers, not the database. A product write costs readers little, but it multiplies database queries **19×** and makes the API accept signed-out tokens again.
+<!-- INTEGRATION: the capacity figure in this headline and in "Capacity" describes the committed run results/breakpoint/20261129T112730Z; update it after the breakpoint rerun. -->
+- **Headline:** the API served catalogue reads up to about **1,040 per second** on a laptop (committed breakpoint run). Read p95 was 6-9 ms in most buckets up to 1,030/s and 65 ms in the last full bucket at 1,040/s, before k6 could no longer start the planned iterations. The first bottleneck is php-fpm's pool of 5 workers, not the database. A product write costs readers little, but it multiplies database queries **19×** and makes the API accept signed-out tokens again.
 
 ## What it tests
 
@@ -13,7 +14,7 @@ k6 load tests for the Toolshop practice shop's API, run against a self-hosted co
 |---|---|---|---|
 | Smoke | `scenarios/smoke.js` | 1 user, every journey in turn, 1 min | the full SLO holds and no request gets an unexpected answer |
 | Average load | `scenarios/average.js` | 120 shoppers (~95 req/s), 6.5 min | the SLO holds in the steady phase |
-| Stress | `scenarios/stress.js` | 450 shoppers (~330 req/s, close to the measured ceiling), held 4 min | latency may degrade to 3× the SLO, but errors may not rise above normal |
+| Stress | `scenarios/stress.js` | 450 shoppers (356 req/s measured), held 4 min. The mix first crossed the plain read SLO at 343 req/s (`results/stress/20261129T104121Z/timeline.json`) | latency may degrade to 3× the SLO, but errors may not rise above normal |
 | Spike | `scenarios/spike.js` | 120 → 600 shoppers in 10 s, held 1 min, back to 120 | the shop stops failing requests during the surge and meets the plain SLO again after it |
 | Breakpoint | `scenarios/breakpoint.js` | reads rising 50 → 1200/s (+25 every 20 s), stops when read p95 passes 100 ms, errors pass 5%, or k6 cannot start the planned iterations | it finds the ceiling (exit 99 by design), and `recovery.js` (90 reads/s, the average-load rate) meets the SLO right after |
 | Soak | `scenarios/soak.js` | 120 shoppers for 25 min | the early, middle and late windows each meet the SLO |
@@ -46,7 +47,7 @@ The shoppers run a weighted journey mix (`lib/mix.js`), with think time randomis
 
 The hosted practicesoftwaretesting.com has no statement allowing load, and its licence only permits private, non-commercial copies. Load testing a site you don't run is not acceptable, so every request goes to a Docker stack on 127.0.0.1. `lib/config.js` refuses any other `BASE_URL` before a single request is sent. The research behind choosing this target, rather than Grafana's QuickPizza, is that it continues the story: the UI lab and the API lab found defects in this exact build, and this lab measures them under load.
 
-**The numbers are relative, not absolute capacity.** They come from one laptop (local machine, 12 cores, Docker given 12 CPUs and 8 GB), with k6 running on the same machine as the stack. Heavy scenarios wait for a 1-minute host load below 4 before they start (the round-1 runs started at 3.1–3.9). Light ones (smoke, regression, cache: one user or a light rate) run regardless: the four smoke runs and the regression run in `results/` started at a host load of 18–23 and are flagged noisy. Recovery skips the wait on purpose, because it must start straight after the breakpoint, so its starting load is the breakpoint's own tail. Each run records its load at start and end (`meta.json`, `host.csv`) and is flagged noisy if the load passes 20 during it. Numbers from CI's shared 4-vCPU runner are only a regression signal.
+**The numbers are relative, not absolute capacity.** They come from one laptop (local machine, 12 cores, Docker given 12 CPUs and 8 GB), with k6 running on the same machine as the stack. Heavy scenarios wait for a 1-minute host load below 4 before they start (the heavy runs in `results/` started at 3.1–4.0, e.g. stress at 3.96). Light ones (smoke, regression, cache: one user or a light rate) run regardless: the four smoke runs and the regression run in `results/` started at a host load of 18–23 and are flagged noisy. Recovery skips the wait on purpose, because it must start straight after the breakpoint, so its starting load is the breakpoint's own tail. Each run records its load at start and end (`meta.json`, `host.csv`) and is flagged noisy if the load passes 20 during it (being lowered to 14, see "What broke"). Numbers from CI's shared 4-vCPU runner are only a regression signal.
 
 ## How to run
 
@@ -83,8 +84,32 @@ Laptop runs on 2026-11-29 (local machine), from the round-1 scripts (`lab_commit
 | Average (`results/average/20261129T124025Z`) | 96 req/s | 8.8 ms (steady) | 0 | pass |
 | Stress (`results/stress/20261129T104121Z`) | 356 req/s, 450 users | 59.0 ms (stressed; p99 236.5 ms) | 0 | pass: it bends, it doesn't break |
 | Spike (`results/spike/20261129T105302Z`) | 443 req/s, 600 users | 15.7 ms during the spike, 8.9 ms after | 0 | pass: back inside the SLO within the 30 s settling window |
-| Soak, 25 min (`results/soak/20261129T110117Z`) | 96 req/s | 9.1 / 11.5 / 9.1 ms (early / middle / late) | 0 | pass: no drift, API memory 57–71 MiB |
+| Soak, 25 min (`results/soak/20261129T110117Z`) | 96 req/s | 9.1 / 11.5 / 9.2 ms (early / middle / late) | 0 | pass: no drift, API memory 57–71 MiB |
 | Breakpoint (`results/breakpoint/20261129T112730Z`) | ramp to 1,040 reads/s | 8.3 ms over the run, 65 ms in the last full bucket | 0 | ceiling found by dropped iterations, not by latency (below). Recovery at 90/s right after (`results/recovery/20261129T114114Z`): p95 6.8 ms |
+
+**Journeys under load.** Read p95 per route from the per-route rows in `results/average/20261129T124025Z/summary.md` (96 req/s, steady phase) and `results/stress/20261129T104121Z/summary.md` (356 req/s, stressed phase). A dash means the summary has no row for that route.
+
+| Journey | Request | Average p95 | Stress p95 |
+|---|---|---|---|
+| Browse | `GET /products` | 9.5 ms | 47.0 ms |
+| | `GET /products?filter` | 9.2 ms | 46.9 ms |
+| | `GET /categories/tree` | 6.8 ms | 43.8 ms |
+| | `GET /brands` | 5.8 ms | 40.7 ms |
+| Search | `GET /products/search` | 8.4 ms | 47.1 ms |
+| Product detail | `GET /products/{id}` | 9.1 ms | 45.5 ms |
+| | `GET /products/{id}/related` | 7.9 ms | 43.4 ms |
+| Cart | `POST /carts` | 8.7 ms | 45.2 ms |
+| | `POST /carts/{id}` (add) | 11.8 ms | 55.0 ms |
+| | quantity change, remove line | – | – |
+| Sign in + account | `POST /users/login` (bcrypt) | 74.3 ms | 115.6 ms |
+| | `GET /users/me` | 8.7 ms | 46.6 ms |
+| | orders, favourites | – | – |
+| Checkout | `POST /invoices` | 19.0 ms | 72.5 ms |
+| | order read-back | – | – |
+
+The quantity change, line removal, orders, favourites and order read-back are not broken out per route in either summary, so I report no number for them. Sign-in is the slowest request by design (bcrypt) and is the only one whose p95 passes 100 ms under stress.
+
+**Stress, honestly.** At 450 shoppers (356 req/s) overall read p95 was 59 ms, but single 5-second buckets reached 177, 358, 214 and 415 ms (`results/stress/20261129T104121Z/timeline.csv`, t = 245, 300, 390 and 490 s). Sign-ins (bcrypt, the heaviest request) do not explain them on their own: the `signins` column shows 6–20 sign-ins in the burst buckets (mean 12.8) and up to 20 in calm buckets too (mean 8.8). The cause is not established. The leading hypothesis is queueing on php-fpm's 5 workers: when all five are busy for a moment, the next requests wait. The next step is php-fpm's status page (`pm.status_path`), which shows the queue directly.
 
 **Capacity.** The breakpoint ramp ended at 810 s, at about 1,040 reads/s, when 28 iterations could not be started (the limit is 10) and the run aborted as designed. Read p95 never crossed 100 ms: `first_read_slo_breach` in `results/breakpoint/20261129T112730Z/timeline.json` is `null`. It was 6–9 ms in most buckets up to 1,030 reads/s, with isolated buckets of 20–28 ms from about 1,000/s, and 65 ms in the last full bucket (1,040/s). So the honest statement is: on this laptop the API serves **about 1,000 catalogue reads per second**, and that is where latency starts to climb and k6 starts to fall behind. This run cannot say whether the API or k6 (55–67% of a core) fell behind first. The round-0 run that reported a ceiling at 364 reads/s (read p95 371 ms) was produced by older scripts and is not committed any more; the round-1 run did not reproduce it. The earlier probe `results/breakpoint/20261128T234303Z` (30-second steps, up to 400/s) found no ceiling, and agrees with this run.
 
@@ -115,9 +140,8 @@ The latency cost is real but small: p95 rises 6%, and 24% in the 3 seconds after
 
 - **A business rule looked like a load error.** The first average run had 24 unexpected 400s on cart quantity changes. The error counter tags every unexpected answer with its route and status, which showed they all came from one call. Toolshop allows only one "Thor Hammer" per cart, and the journey set the quantity of a random product to 2. The product is now listed as single-unit in `data/catalogue.json` and left out of the cart picks. A retry or a looser error threshold would have hidden it.
 - **My setup warmed the cache it was about to measure cold.** The first cache run read the product list pages in `setup()` to collect product ids, so the "cold" pass found them already cached. Setup now reads through a list key that the passes never touch (`sort=name,asc`).
-- **My first SLO came from intuition, not data.** I set read p95 < 250 ms before measuring anything. The first breakpoint run went to 400 reads/s and never broke it, because a quiet read takes about 10 ms. The SLO is now derived from measured baselines (4–10× the quiet p95), and the profiles from the measured ceiling.
+- **My first capacity number was wrong.** I had set the SLO from intuition (read p95 < 250 ms, before measuring anything; the first breakpoint run to 400 reads/s never broke it, because a quiet read takes about 10 ms), and the SLO is now derived from measured baselines (4–10× the quiet p95). Then the next breakpoint run reported a ceiling of 364 reads/s. That run's host load had climbed to 16.6 while another job ran, which was under my noisy limit of 20, so it was not flagged. On a quiet host the same test reached about 1,040 reads/s. The limit is now 14: above our own heavy runs' peaks (9.1–12.6) and below that run.
 - **A neighbour invalidated a run halfway through.** One repeatability run started at host load 3.7 and ended at 65.8, when another job started on the machine. Its read p95 was 465 ms, against about 11 ms for the clean runs. The load check at the start could not catch it, so the timeline now flags any run whose host load passes 20 during the run, and the repeatability figures leave flagged runs out while still listing them.
-
 - **The Mac went to sleep and my wait counted it.** The repeat set was waiting for a quiet machine when the Mac idle-slept for seven hours. The load wait had a wall-clock deadline, so on waking it gave up at once. Worse, a sleep during a run would have frozen k6 and the stack together and left a result that looked real. Runs now keep the Mac awake (`caffeinate -i`), the wait counts awake checks rather than clock time, and a run whose server samples stop for more than 30 s is flagged and left out.
 
 ## What I would change

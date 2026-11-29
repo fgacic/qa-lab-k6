@@ -5,14 +5,14 @@
   "peak_req_per_s": 90.4,
   "peak_cpu_pct": {
     "api": 49,
-    "db": 1.1,
+    "db": 8.7,
     "web": 2.2,
     "k6": 17.6
   },
   "peak_host_load1": 8,
   "noisy": false,
   "longest_sample_gap_s": 5,
-  "noisy_load_limit": 20,
+  "noisy_load_limit": 14,
   "first_read_slo_breach": null,
   "phases": {
     "setup": {

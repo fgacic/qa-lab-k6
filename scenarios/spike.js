@@ -6,14 +6,16 @@ import { SLO } from '../lib/config.js';
 import { shopperVisit } from '../lib/mix.js';
 import { perRoute, sloThresholds, SUMMARY_TREND_STATS } from '../lib/options.js';
 import { phasedStages } from '../lib/phases.js';
-import { peakVus, SETUP_TIMEOUT, SPIKE, SPIKE_RAMP_DOWN_GRACE, TEARDOWN_TIMEOUT } from '../lib/profiles.js';
+import { peakVus, SETUP_TIMEOUT, SPIKE, SPIKE_VUS, SPIKE_RAMP_DOWN_GRACE, TEARDOWN_TIMEOUT } from '../lib/profiles.js';
 import { deleteCustomers, shopperSetup } from '../lib/setup.js';
 import { signInAdmin } from '../lib/session.js';
 import { summaryFor } from '../lib/summary.js';
 
-// The spike goes past the measured ceiling, so queueing is expected: a shopper may wait up to 2 s (20× the read SLO)
-// during the surge, but must not be refused.
-const SPIKE_SLACK = 20;
+// Limits fixed BEFORE the run, from the stress measurements. 1000 shoppers send ~740 req/s, about twice the rate where
+// the mix showed 204-413 ms tail buckets under stress, so queueing is expected. Read p95 may degrade to 5x the SLO
+// (500 ms) during the surge, but the shop must not start failing. (The first spike, 600 shoppers / 443 req/s, measured
+// 15.7 ms, so its old 2 s limit could not fail and nothing was tested.)
+const SPIKE_SLACK = 5;
 // Errors allowed during the spike itself: a surge may cost a few timeouts, never a broken shop.
 const SPIKE_ERROR_RATE = 0.05;
 const plan = phasedStages(SPIKE);
@@ -43,4 +45,4 @@ export default function (ctx) {
 
 export const teardown = (ctx) => deleteCustomers(signInAdmin(), ctx.customers);
 
-export const handleSummary = summaryFor('spike', `Spike: average → 5× in 10 s and back; the recovered phase must meet the SLO again.`);
+export const handleSummary = summaryFor('spike', `Spike: average → ${SPIKE_VUS} shoppers (~8×) in 10 s and back; read p95 limit ${SLO.readP95 * SPIKE_SLACK} ms during the surge, the recovered phase must meet the plain SLO.`);

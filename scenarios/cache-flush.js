@@ -53,14 +53,18 @@ export const options = {
     ...(WRITES ? { writer: everyMeasure('write', `${writeEverySeconds}s`) } : {}),
   },
   thresholds: {
-    // The read SLO in the measured window. Expected to hold in the baseline; whether it holds with writes is the
-    // experiment's question, so that run's exit code is part of its result.
+    // The plain read SLO in the measured window, for both runs. It is loose (measured read p95 is ~7 ms), so its exit
+    // code carries little: the effect of the writes is read from scripts/compare-api09.mjs. The known-defect pins
+    // below are what make the with-writes exit code mean something.
     // Reads only: the scenario sends no cart writes or checkouts, so no such limit may pass on zero samples.
     ...sloThresholds({ phase: 'measure', kinds: ['read'] }),
     // A run that could not start its planned reads would compare two different loads, not the cost of the writes.
     dropped_iterations: [`count<${MAX_DROPPED_ITERATIONS}`],
-    // Without writes nothing may flush the cache, so a signed-out token must never be accepted.
-    ...(WRITES ? {} : { revoked_token_accepted: ['count==0'] }),
+    // Without writes nothing may flush the cache, so a signed-out token must never be accepted. With writes the pin is
+    // inverted, like the sister lab qa-lab-api's known-defect tests: API-43 (a flush forgets the sign-out) is still
+    // observed, so the with-writes run exits 0 only while API-09/API-43 still reproduce. The day the bug is fixed this
+    // pin fails and the run says so.
+    revoked_token_accepted: [WRITES ? 'count>0' : 'count==0'],
     // Proves the writer really wrote: a "with writes" run with no writes would compare two baselines.
     ...(WRITES ? { product_writes: [`count>=${Math.floor(seconds(measure) / writeEverySeconds) - 1}`] } : {}),
     'http_req_duration{name:PATCH /products/{id}}': ['max>=0'],

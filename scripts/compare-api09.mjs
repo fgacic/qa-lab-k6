@@ -4,6 +4,8 @@
 //     if the flush costs anything, it shows here first, because the cost is concentrated right after each flush;
 //   - server side per run: API and DB CPU, DB queries per second, the cache's entry count (docker stats, MariaDB);
 //   - errors by status, and how often a signed-out token was accepted again (API-43).
+// Known-defect pin: the files are written first, then the script exits 1 if API-09 or API-43 no longer reproduces
+// (see MIN_QUERY_AMPLIFICATION), so a silent fix upstream is noticed rather than reported as a normal result.
 // usage: node scripts/compare-api09.mjs <reads-only dir> <with-writes dir> <output dir>
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { colMean, fmt, pct, points, readJson, timelineRows } from './lib-metrics.mjs';
@@ -13,6 +15,10 @@ if (!outDir) throw new Error('usage: node scripts/compare-api09.mjs <reads-only 
 // How long after a write a read counts as "just after the flush". The cache is rebuilt by the first reads of each key,
 // which at the experiment's read rate takes about this long.
 const AFTER_WRITE_S = 3;
+// API-09 flushes the whole cache on every product write, so the with-writes run asks MariaDB for many more queries per
+// second than the reads-only run. Measured 14x and 19x on two runs; 5x leaves room for noise and still fails the day
+// the flush stops happening.
+const MIN_QUERY_AMPLIFICATION = 5;
 
 async function analyse(dir) {
   const all = await points(dir, (p) => p.tags.phase === 'measure');
@@ -85,3 +91,17 @@ mkdirSync(outDir, { recursive: true });
 writeFileSync(`${outDir}/comparison.md`, md);
 writeFileSync(`${outDir}/comparison.json`, `${JSON.stringify({ afterWriteSeconds: AFTER_WRITE_S, readsOnly: base, withWrites: wr }, null, 2)}\n`);
 console.log(md);
+
+// --- known-defect pin ---
+const problems = [];
+const amplification = base.server.db_qps ? wr.server.db_qps / base.server.db_qps : null;
+if (amplification === null || !(amplification >= MIN_QUERY_AMPLIFICATION)) {
+  problems.push(`API-09 did not reproduce: DB queries per second with writes were ${amplification === null ? 'not measurable' : `${amplification.toFixed(1)}x`} the reads-only run, expected at least ${MIN_QUERY_AMPLIFICATION}x`);
+}
+if (!(wr.revokedAccepted > 0)) {
+  problems.push('API-43 did not reproduce: no signed-out token was accepted in the with-writes run');
+}
+if (problems.length) {
+  console.error(`compare-api09: known defect no longer reproduces (the comparison files above were still written):\n  - ${problems.join('\n  - ')}\nIf the API was fixed, update the README and this pin; otherwise check the runs.`);
+  process.exit(1);
+}

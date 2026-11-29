@@ -1,7 +1,9 @@
 // REGRESSION (CI): a short, light run on every push that catches a change making the API clearly slower or broken.
 // A steady arrival rate of catalogue reads plus a few shoppers running the whole journey mix, for two minutes.
 // The GitHub runner is shared and k6 runs on the same 4 vCPUs as the stack, so the thresholds are the SLO with
-// CI_SLACK× headroom: a regression has to be large to fail, and noise alone should never fail it.
+// CI_SLACK× headroom: a regression has to be large to fail, and noise alone should never fail it. The runner's speed
+// is not measured yet (no CI run exists), so CI_SLACK is a first guess. Small regressions are the job of the trend
+// drift check (scripts/trend.mjs), not of this hard gate.
 import { shopperVisit } from '../lib/mix.js';
 import { perRoute, sloThresholds, SUMMARY_TREND_STATS } from '../lib/options.js';
 import { tagPhase } from '../lib/phases.js';

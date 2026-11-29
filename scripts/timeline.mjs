@@ -1,6 +1,6 @@
 // Lines k6's raw metrics (metrics.json.gz) up with the server samples (docker-stats.csv, mariadb.csv, host.csv) in
 // fixed buckets, and works out what the README quotes from a run:
-//   timeline.csv   one row per bucket: VUs, request rate, read p50/p95, errors, API/DB/web CPU, DB queries/s, host load
+//   timeline.csv   one row per bucket: VUs, request rate, read p50/p95, errors, sign-ins, API/DB/web CPU, DB queries/s, host load
 //   timeline.json  the same per `phase` tag (warm-up, measure, spike, recovery, …) and, where p95 crossed the read SLO
 //                  for two buckets in a row, the load at that point: the capacity answer of the breakpoint test.
 // usage: node scripts/timeline.mjs <results dir>
@@ -12,9 +12,12 @@ const dir = process.argv[2];
 if (!dir) throw new Error('usage: node scripts/timeline.mjs <results dir>');
 const BUCKET_S = Number(process.env.BUCKET_S ?? 5);
 // Host load above this during a run means another job on the machine competed for the CPU: the run is flagged noisy.
-// Our own heaviest runs (breakpoint, spike) lift the 1-minute load to about 10-17 on this 12-core laptop; a neighbour's
-// heavy job lifted it past 60 once (README "What broke").
-const NOISY_LOAD = Number(process.env.NOISY_LOAD ?? 20);
+// Measured on this 12-core laptop: our own heavy runs peak at a 1-minute load of 9.1-12.6 (breakpoint 9.1 and 12.6,
+// spike 11.9, stress 11.3, soak 6.6; the average run about 4.7). The round-0 breakpoint run that reported a 364 reads/s
+// ceiling peaked at 16.6 while a neighbour job ran: it stayed under the old limit of 20, and its ceiling was not
+// reproduced on a quiet host (about 1,040 reads/s). 14 sits above our own peaks and below that contaminated run.
+// (A neighbour's heavy job lifted the load past 60 once; README "What broke".)
+const NOISY_LOAD = Number(process.env.NOISY_LOAD ?? 14);
 // A gap this long between two server samples (taken every 2 s) means the machine slept or froze during the run.
 const MAX_SAMPLE_GAP_S = 30;
 // The read SLO is defined once, in lib/config.js; read it from there rather than repeating the number.
@@ -33,7 +36,7 @@ const phases = new Map();
 let t0 = Infinity;
 const bucketOf = (sec) => {
   const key = Math.floor(sec / BUCKET_S) * BUCKET_S;
-  if (!buckets.has(key)) buckets.set(key, { read: [], all: [], write: [], reqs: 0, unexpected: 0, iterations: 0, vus: 0, phase: {} });
+  if (!buckets.has(key)) buckets.set(key, { read: [], all: [], write: [], reqs: 0, unexpected: 0, iterations: 0, vus: 0, signins: 0, phase: {} });
   return buckets.get(key);
 };
 const phaseOf = (name) => {
@@ -63,6 +66,8 @@ for (const [metric, sec, value, tags] of points) {
     b.all.push(value);
     if (tags.kind === 'read') b.read.push(value);
     if (tags.kind === 'write' || tags.kind === 'checkout') b.write.push(value);
+    // Sign-ins are bcrypt-heavy; counted per bucket so a latency burst can be checked against them.
+    if (tags.name && tags.name.startsWith('POST /users/login')) b.signins += 1;
     if (tags.phase) b.phase[tags.phase] = (b.phase[tags.phase] || 0) + 1;
     if (ph) {
       ph.reqs += 1;
@@ -105,12 +110,12 @@ const avg = (k, key) => {
 
 // --- timeline.csv ---
 const keys = [...buckets.keys()].sort((a, b) => a - b);
-const header = 't_s,phase,vus,iter_per_s,req_per_s,read_p50_ms,read_p95_ms,write_p95_ms,all_p95_ms,unexpected,api_cpu_pct,db_cpu_pct,web_cpu_pct,db_queries_per_s,cache_files,host_load1,k6_cpu_pct';
+const header = 't_s,phase,vus,iter_per_s,req_per_s,read_p50_ms,read_p95_ms,write_p95_ms,all_p95_ms,unexpected,signins,api_cpu_pct,db_cpu_pct,web_cpu_pct,db_queries_per_s,cache_files,host_load1,k6_cpu_pct';
 const rows = keys.map((k) => {
   const b = buckets.get(k);
   const phase = Object.entries(b.phase).sort((x, y) => y[1] - x[1])[0]?.[0] ?? '';
   return [k, phase, b.vus, round(b.iterations / BUCKET_S), round(b.reqs / BUCKET_S), round(pct(b.read, 50)), round(pct(b.read, 95)),
-    round(pct(b.write, 95)), round(pct(b.all, 95)), b.unexpected, round(avg(k, 'laravel-api_cpu')), round(avg(k, 'mariadb_cpu')),
+    round(pct(b.write, 95)), round(pct(b.all, 95)), b.unexpected, b.signins, round(avg(k, 'laravel-api_cpu')), round(avg(k, 'mariadb_cpu')),
     round(avg(k, 'web_cpu')), round(avg(k, 'db_qps')), round(avg(k, 'cache_files'), 0), round(avg(k, 'load1'), 2), round(avg(k, 'k6_cpu'))].join(',');
 });
 writeFileSync(`${dir}/timeline.csv`, `${header}\n${rows.join('\n')}\n`);

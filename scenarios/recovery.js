@@ -1,5 +1,6 @@
-// RECOVERY: run straight after the breakpoint (npm run breakpoint). Does the shop come back by itself once the
-// overload stops? Average read rate; 30 seconds to settle (not judged), then two minutes that must meet the plain SLO.
+// RECOVERY: run straight after the breakpoint (npm run breakpoint), which is meant to push reads past the SLO, so there
+// is something to recover from (the round-1 breakpoint never exceeded 65 ms p95, so its recovery proved nothing). Does
+// the shop come back by itself once the overload stops? Average read rate; 30 seconds to settle (not judged), then two minutes that must meet the plain SLO.
 import { perRoute, sloThresholds, SUMMARY_TREND_STATS } from '../lib/options.js';
 import { seconds } from '../lib/phases.js';
 import { MAX_DROPPED_ITERATIONS, RECOVERY } from '../lib/profiles.js';

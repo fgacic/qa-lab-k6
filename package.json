@@ -25,7 +25,8 @@
     "breakpoint": "scripts/breakpoint.sh",
     "cache": "scripts/toolshop.sh reseed && scripts/run.sh cache",
     "api09": "scripts/api09.sh",
-    "repeat": "scripts/repeat.sh average steady 3"
+    "repeat": "scripts/repeat.sh average steady 3",
+    "repeat:cache": "scripts/repeat.sh cache cold 3"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -12,7 +12,7 @@
   "peak_host_load1": 0,
   "noisy": false,
   "longest_sample_gap_s": 0,
-  "noisy_load_limit": 20,
+  "noisy_load_limit": 14,
   "first_read_slo_breach": null,
   "phases": {
     "setup": {

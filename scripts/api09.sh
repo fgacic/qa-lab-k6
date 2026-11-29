@@ -16,6 +16,12 @@ writes_code=$?
 set -e
 echo "with-writes run: k6 exit code $writes_code (99 = its thresholds were crossed)"
 
+# The comparison exits non-zero when the defect no longer reproduces (see compare-api09.mjs); that must not stop the
+# exit-code file from being written, so its code is kept and returned last.
+set +e
 node scripts/compare-api09.mjs "$(ls -d results/cache-flush/*-reads-only-"$stamp")" \
   "$(ls -d results/cache-flush/*-with-writes-"$stamp")" "results/api09/$stamp"
+compare_code=$?
+set -e
 echo "$writes_code" > "results/api09/$stamp/with-writes-exit-code"
+exit "$compare_code"
