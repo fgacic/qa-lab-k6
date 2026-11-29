@@ -1,0 +1,111 @@
+{
+  "afterWriteSeconds": 3,
+  "readsOnly": {
+    "dir": "results/cache-flush/20261129T155844Z-reads-only-20261129T155842Z",
+    "meta": {
+      "scenario": "cache-flush",
+      "run_id": "20261129T155844Z-reads-only-20261129T155842Z",
+      "started_utc": "2026-11-29T15:58:44Z",
+      "machine": "local machine",
+      "host": "local laptop",
+      "host_cpus": 12,
+      "docker_cpus": 12,
+      "docker_mem_gib": 7.7,
+      "load1_at_start": 3.27,
+      "load_guard": "passed",
+      "k6": "v2.3.0",
+      "toolshop_ref": "ae7caecb811dd8952c09d997e69be7cb946ecd44",
+      "lab_commit": "ad579da",
+      "lab_tree_clean": true,
+      "k6_args": "-e WRITES=0",
+      "load1_at_end": 2.54,
+      "report_html": true
+    },
+    "reads": {
+      "n": 36001,
+      "p50": 4.828,
+      "p95": 5.68,
+      "p99": 6.595,
+      "max": 17.049
+    },
+    "afterWrite": {
+      "n": 0,
+      "p50": null,
+      "p95": null,
+      "p99": null,
+      "max": null
+    },
+    "otherReads": {
+      "n": 36001,
+      "p50": 4.828,
+      "p95": 5.68,
+      "p99": 6.595,
+      "max": 17.049
+    },
+    "writes": 0,
+    "revokedAccepted": 0,
+    "revokedRefused": 61,
+    "errors": {},
+    "server": {
+      "api_cpu": 49.13166666666666,
+      "db_cpu": 0.33166666666666667,
+      "db_qps": 4.818644067796611,
+      "cache_files": 151.1864406779661,
+      "cache_files_min": 151
+    }
+  },
+  "withWrites": {
+    "dir": "results/cache-flush/20261129T160449Z-with-writes-20261129T155842Z",
+    "meta": {
+      "scenario": "cache-flush",
+      "run_id": "20261129T160449Z-with-writes-20261129T155842Z",
+      "started_utc": "2026-11-29T16:04:49Z",
+      "machine": "local machine",
+      "host": "local laptop",
+      "host_cpus": 12,
+      "docker_cpus": 12,
+      "docker_mem_gib": 7.7,
+      "load1_at_start": 2.9,
+      "load_guard": "passed",
+      "k6": "v2.3.0",
+      "toolshop_ref": "ae7caecb811dd8952c09d997e69be7cb946ecd44",
+      "lab_commit": "ad579da",
+      "lab_tree_clean": true,
+      "k6_args": "-e WRITES=1",
+      "load1_at_end": 3.46,
+      "report_html": true
+    },
+    "reads": {
+      "n": 35995,
+      "p50": 4.844,
+      "p95": 6.623,
+      "p99": 7.812,
+      "max": 162.248
+    },
+    "afterWrite": {
+      "n": 7219,
+      "p50": 5.044,
+      "p95": 7.52,
+      "p99": 8.866,
+      "max": 161.369
+    },
+    "otherReads": {
+      "n": 28776,
+      "p50": 4.815,
+      "p95": 5.853,
+      "p99": 7.042,
+      "max": 162.248
+    },
+    "writes": 21,
+    "revokedAccepted": 57,
+    "revokedRefused": 4,
+    "errors": {},
+    "server": {
+      "api_cpu": 50.20833333333335,
+      "db_cpu": 0.8500000000000002,
+      "db_qps": 68.92203389830513,
+      "cache_files": 121.83050847457628,
+      "cache_files_min": 40
+    }
+  }
+}

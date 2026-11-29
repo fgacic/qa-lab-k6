@@ -12,12 +12,11 @@ const dir = process.argv[2];
 if (!dir) throw new Error('usage: node scripts/timeline.mjs <results dir>');
 const BUCKET_S = Number(process.env.BUCKET_S ?? 5);
 // Host load above this during a run means another job on the machine competed for the CPU: the run is flagged noisy.
-// Committed peaks of the 1-minute load on this 12-core laptop: our own heavy runs reach 6.55 (soak) to 11.56 (breakpoint,
-// results/breakpoint/20261129T131723Z); stress 11.25, recovery 11.2, spike 10.6; the average run about 4.7. The round-0
-// breakpoint probe kept as history (results/breakpoint/20261128T234303Z) peaked at 12.6. The round-0 run that reported a
-// 364 reads/s ceiling peaked at 16.61 while a neighbour job ran (git history, bd50ea3,
-// results/breakpoint/20261129T000901Z/timeline.json): it stayed under the old limit of 20, and its ceiling was not
-// reproduced on a quiet host (read p95 crossed the SLO at about 1,022 reads/s, results/breakpoint/20261129T131723Z).
+// Peaks of the 1-minute load on this 12-core laptop: the committed heavy runs reach 4.5 (stress) to 9.53 (breakpoint,
+// results/breakpoint/20261129T154852Z); earlier runs of our own reached 11.56 (10cee8a:results/breakpoint/20261129T131723Z)
+// and 12.6 (the round-0 probe kept as history, results/breakpoint/20261128T234303Z). The round-0 run that reported a
+// 364 reads/s ceiling peaked at 16.61 while a neighbour job ran (bd50ea3:results/breakpoint/20261129T000901Z): it stayed
+// under the old limit of 20, and its ceiling was not reproduced on a quiet host (~1,022-1,113 reads/s since).
 // 14 sits above our own peaks (12.6 at most) and below that contaminated run.
 // (A neighbour's heavy job lifted the load past 60 once; README "What broke".)
 const NOISY_LOAD = Number(process.env.NOISY_LOAD ?? 14);

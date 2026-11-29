@@ -1,0 +1,101 @@
+{
+  "bucket_s": 5,
+  "read_p95_slo_ms": 100,
+  "duration_s": 425,
+  "peak_req_per_s": 831.4,
+  "peak_cpu_pct": {
+    "api": 452.3,
+    "db": 24.6,
+    "web": 17.4,
+    "k6": 142.5
+  },
+  "peak_host_load1": 6.62,
+  "noisy": false,
+  "noisy_reason": null,
+  "longest_sample_gap_s": 5,
+  "noisy_load_limit": 14,
+  "first_read_slo_breach": {
+    "t_s": 190,
+    "vus": 945,
+    "iter_per_s": 119.8,
+    "req_per_s": 671.2,
+    "read_p95_ms": 106.4,
+    "api_cpu_pct": 452.3,
+    "db_cpu_pct": 20.1,
+    "k6_cpu_pct": 60.1
+  },
+  "phases": {
+    "setup": {
+      "seconds": 65,
+      "requests": 1007,
+      "req_per_s": 15.4,
+      "read_p50_ms": "",
+      "read_p95_ms": "",
+      "read_p99_ms": "",
+      "unexpected": 0
+    },
+    "ramp-up": {
+      "seconds": 64,
+      "requests": 3240,
+      "req_per_s": 50.4,
+      "read_p50_ms": 5.9,
+      "read_p95_ms": 12.1,
+      "read_p99_ms": 22.5,
+      "unexpected": 0
+    },
+    "baseline": {
+      "seconds": 65,
+      "requests": 5927,
+      "req_per_s": 90.6,
+      "read_p50_ms": 5.3,
+      "read_p95_ms": 8.2,
+      "read_p99_ms": 10.3,
+      "unexpected": 0
+    },
+    "spike": {
+      "seconds": 76,
+      "requests": 55343,
+      "req_per_s": 731.3,
+      "read_p50_ms": 9.8,
+      "read_p95_ms": 85.7,
+      "read_p99_ms": 144.2,
+      "unexpected": 0
+    },
+    "drop": {
+      "seconds": 15,
+      "requests": 4617,
+      "req_per_s": 309.8,
+      "read_p50_ms": 5.1,
+      "read_p95_ms": 10.2,
+      "read_p99_ms": 15.9,
+      "unexpected": 0
+    },
+    "settling": {
+      "seconds": 35,
+      "requests": 2872,
+      "req_per_s": 81.9,
+      "read_p50_ms": 5.5,
+      "read_p95_ms": 8.4,
+      "read_p99_ms": 10,
+      "unexpected": 0
+    },
+    "recovered": {
+      "seconds": 125,
+      "requests": 11767,
+      "req_per_s": 94.2,
+      "read_p50_ms": 5.3,
+      "read_p95_ms": 8.5,
+      "read_p99_ms": 10.9,
+      "unexpected": 0
+    },
+    "teardown": {
+      "seconds": 5,
+      "requests": 1000,
+      "req_per_s": 200,
+      "read_p50_ms": "",
+      "read_p95_ms": "",
+      "read_p99_ms": "",
+      "unexpected": 0
+    }
+  }
+}

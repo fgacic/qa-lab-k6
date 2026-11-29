@@ -1,0 +1,1110 @@
+{
+  "root_group": {
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": [
+      {
+        "name": "setup",
+        "path": "::setup",
+        "id": "5c0f8025f7e0b6654089e5b00e950f1a",
+        "groups": [],
+        "checks": [
+            {
+              "name": "GET /products: status 200",
+              "path": "::setup::GET /products: status 200",
+              "id": "28e22f58e41af4815557d8901a9c953c",
+              "passes": 6,
+              "fails": 0
+            }
+          ]
+      }
+    ],
+    "checks": [
+      {
+        "path": "::GET /products: status 200",
+        "id": "0bd400b68cc5afc1a86615fd9662b135",
+        "passes": 6,
+        "fails": 0,
+        "name": "GET /products: status 200"
+      },
+      {
+        "path": "::Cache-Control is public",
+        "id": "a67480a4150ed631ee06dfecd69e17be",
+        "passes": 290,
+        "fails": 0,
+        "name": "Cache-Control is public"
+      },
+      {
+        "path": "::Cache-Control max-age=120",
+        "id": "cdd8c0de169914543c3018b509681e32",
+        "passes": 290,
+        "fails": 0,
+        "name": "Cache-Control max-age=120"
+      },
+      {
+        "fails": 0,
+        "name": "an ETag",
+        "path": "::an ETag",
+        "id": "26eac3430ca5d9b58a2b11a19156354f",
+        "passes": 290
+      },
+      {
+        "id": "7f7b9d560f0f3be60e2ca59a02acf8c1",
+        "passes": 64,
+        "fails": 0,
+        "name": "GET /products?filter: status 200",
+        "path": "::GET /products?filter: status 200"
+      },
+      {
+        "name": "GET /products/search: status 200",
+        "path": "::GET /products/search: status 200",
+        "id": "7bee421812b55f6a8b1271f42542526f",
+        "passes": 24,
+        "fails": 0
+      },
+      {
+        "passes": 96,
+        "fails": 0,
+        "name": "GET /products/{id}: status 200",
+        "path": "::GET /products/{id}: status 200",
+        "id": "d8e45bc73e64452201c0a60c348cde53"
+      },
+      {
+        "id": "7d148aff1f4fab4141522e3119a16ea2",
+        "passes": 96,
+        "fails": 0,
+        "name": "GET /products/{id}/related: status 200",
+        "path": "::GET /products/{id}/related: status 200"
+      },
+      {
+        "path": "::GET /categories/tree: status 200",
+        "id": "73cea67f069e4930b12998ff9acfee56",
+        "passes": 2,
+        "fails": 0,
+        "name": "GET /categories/tree: status 200"
+      },
+      {
+        "name": "GET /brands: status 200",
+        "path": "::GET /brands: status 200",
+        "id": "4cf3cd6a2ef7800913b2c0457db9ab0f",
+        "passes": 2,
+        "fails": 0
+      },
+      {
+        "name": "GET /products: status 304",
+        "path": "::GET /products: status 304",
+        "id": "5bf036582b5300c9465f992c5066715c",
+        "passes": 3,
+        "fails": 0
+      },
+      {
+        "name": "GET /products?filter: status 304",
+        "path": "::GET /products?filter: status 304",
+        "id": "a8e80a5db8e2f39348a52512606403de",
+        "passes": 32,
+        "fails": 0
+      },
+      {
+        "name": "GET /products/search: status 304",
+        "path": "::GET /products/search: status 304",
+        "id": "594efe51adc90d29568873bc3d5b3679",
+        "passes": 12,
+        "fails": 0
+      },
+      {
+        "name": "GET /products/{id}: status 304",
+        "path": "::GET /products/{id}: status 304",
+        "id": "4e4dbb7c33d70b3b24ee7bc01134807d",
+        "passes": 48,
+        "fails": 0
+      },
+      {
+        "id": "8ecc517203496a8678982aef3a3d8de3",
+        "passes": 48,
+        "fails": 0,
+        "name": "GET /products/{id}/related: status 304",
+        "path": "::GET /products/{id}/related: status 304"
+      },
+      {
+        "name": "GET /categories/tree: status 304",
+        "path": "::GET /categories/tree: status 304",
+        "id": "08463b18e762d1476d82fe31c974e2db",
+        "passes": 1,
+        "fails": 0
+      },
+      {
+        "name": "GET /brands: status 304",
+        "path": "::GET /brands: status 304",
+        "id": "2d776d671a8c1b4c2b160cb4dfa2be38",
+        "passes": 1,
+        "fails": 0
+      },
+      {
+        "name": "cold slower than warm for at least 80% of keys (the cold pass was cold)",
+        "path": "::cold slower than warm for at least 80% of keys (the cold pass was cold)",
+        "id": "3694f83282bf26b11b0b67cf7cf2e5d6",
+        "passes": 1,
+        "fails": 0
+      },
+      {
+        "id": "1b5aa0d93f2cd431e39dae66336fbfa6",
+        "passes": 1,
+        "fails": 0,
+        "name": "warm reads at least 1.15x faster than cold",
+        "path": "::warm reads at least 1.15x faster than cold"
+      }
+    ],
+    "name": "",
+    "path": ""
+  },
+  "options": {
+    "summaryTrendStats": [
+      "avg",
+      "min",
+      "med",
+      "max",
+      "p(90)",
+      "p(95)",
+      "p(99)"
+    ],
+    "summaryTimeUnit": "",
+    "noColor": false
+  },
+  "state": {
+    "isStdOutTTY": false,
+    "isStdErrTTY": false,
+    "testRunDurationMs": 2419.945
+  },
+  "metrics": {
+    "checks{phase:cold}": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "fails": 0,
+        "rate": 1,
+        "passes": 580
+      },
+      "thresholds": {
+        "rate==1": {
+          "ok": true
+        }
+      }
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 1719500,
+        "rate": 710553.339022168
+      }
+    },
+    "cache_median_warm_ms": {
+      "contains": "default",
+      "values": {
+        "min": 4.448,
+        "max": 4.448,
+        "value": 4.448
+      },
+      "type": "gauge"
+    },
+    "http_req_duration{phase:cold}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(90)": 7.815,
+        "p(95)": 7.9822,
+        "p(99)": 8.53036,
+        "avg": 6.578103448275865,
+        "min": 4.404,
+        "med": 6.363,
+        "max": 8.561
+      },
+      "thresholds": {
+        "max>=0": {
+          "ok": true
+        }
+      }
+    },
+    "http_reqs": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 441,
+        "rate": 182.2355466756476
+      }
+    },
+    "http_req_duration{phase:revalidated}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 5.3915999999999995,
+        "p(99)": 5.7088,
+        "avg": 4.559744827586204,
+        "min": 3.332,
+        "med": 4.466,
+        "max": 5.771,
+        "p(90)": 5.167400000000001
+      },
+      "thresholds": {
+        "p(95)<100": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_blocked": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 0.003,
+        "max": 0.695,
+        "p(90)": 0.006,
+        "p(95)": 0.007,
+        "p(99)": 0.009,
+        "avg": 0.006365079365079294,
+        "min": 0.001
+      }
+    },
+    "checks{phase:warm}": {
+      "values": {
+        "rate": 1,
+        "passes": 580,
+        "fails": 0
+      },
+      "thresholds": {
+        "rate==1": {
+          "ok": true
+        }
+      },
+      "type": "rate",
+      "contains": "default"
+    },
+    "http_req_failed": {
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 441
+      },
+      "type": "rate",
+      "contains": "default"
+    },
+    "vus_max": {
+      "values": {
+        "value": 1,
+        "min": 1,
+        "max": 1
+      },
+      "type": "gauge",
+      "contains": "default"
+    },
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 2354.534917,
+        "avg": 2354.534917,
+        "min": 2354.534917,
+        "med": 2354.534917,
+        "max": 2354.534917,
+        "p(90)": 2354.534917,
+        "p(95)": 2354.534917
+      }
+    },
+    "http_req_receiving": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 0.049,
+        "max": 0.28,
+        "p(90)": 0.115,
+        "p(95)": 0.175,
+        "p(99)": 0.21759999999999996,
+        "avg": 0.061442176870748266,
+        "min": 0.011
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 8.4866,
+        "avg": 5.290848072562363,
+        "min": 3.332,
+        "med": 4.704,
+        "max": 21.099,
+        "p(90)": 6.896,
+        "p(95)": 7.751
+      }
+    },
+    "vus": {
+      "contains": "default",
+      "values": {
+        "value": 1,
+        "min": 1,
+        "max": 1
+      },
+      "type": "gauge"
+    },
+    "cache_keys_total": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 145,
+        "rate": 59.918717160927216
+      }
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 81546,
+        "rate": 33697.460066241176
+      }
+    },
+    "cache_keys_cold_slower": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 144,
+        "rate": 59.50548462878289
+      }
+    },
+    "http_req_connecting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0.00255328798185941,
+        "min": 0,
+        "med": 0,
+        "max": 0.655,
+        "p(90)": 0,
+        "p(95)": 0,
+        "p(99)": 0
+      }
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 7.63,
+        "p(99)": 8.3978,
+        "avg": 5.214006802721093,
+        "min": 3.293,
+        "med": 4.644,
+        "max": 20.996,
+        "p(90)": 6.762
+      }
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 5.290848072562363,
+        "min": 3.332,
+        "med": 4.704,
+        "max": 21.099,
+        "p(90)": 6.896,
+        "p(95)": 7.751,
+        "p(99)": 8.4866
+      }
+    },
+    "cache_median_cold_ms": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 6.363,
+        "min": 6.363,
+        "max": 6.363
+      }
+    },
+    "http_req_sending": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 0.01,
+        "max": 0.912,
+        "p(90)": 0.025,
+        "p(95)": 0.027,
+        "p(99)": 0.034,
+        "avg": 0.015399092970521519,
+        "min": 0.004
+      }
+    },
+    "checks": {
+      "values": {
+        "rate": 1,
+        "passes": 1313,
+        "fails": 0
+      },
+      "type": "rate",
+      "contains": "default"
+    },
+    "checks{phase:verdict}": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "fails": 0,
+        "rate": 1,
+        "passes": 2
+      },
+      "thresholds": {
+        "rate==1": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_tls_handshaking": {
+      "values": {
+        "med": 0,
+        "max": 0,
+        "p(90)": 0,
+        "p(95)": 0,
+        "p(99)": 0,
+        "avg": 0,
+        "min": 0
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "iterations": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 1,
+        "rate": 0.41323253214432565
+      }
+    },
+    "http_req_duration{phase:warm}": {
+      "values": {
+        "med": 4.448,
+        "max": 6.777,
+        "p(90)": 4.933599999999999,
+        "p(95)": 5.1028,
+        "p(99)": 5.78892,
+        "avg": 4.523793103448277,
+        "min": 3.386
+      },
+      "thresholds": {
+        "p(95)<100": {
+          "ok": true
+        }
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "cache_median_revalidated_ms": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "min": 4.466,
+        "max": 4.466,
+        "value": 4.466
+      }
+    },
+    "checks{phase:revalidated}": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 145,
+        "fails": 0
+      },
+      "thresholds": {
+        "rate==1": {
+          "ok": true
+        }
+      }
+    },
+    "unexpected_status": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 441
+      }
+    }
+  },
+  "setup_data": {
+    "paths": [
+      [
+        "/products?page=1",
+        "GET /products"
+      ],
+      [
+        "/products?page=2",
+        "GET /products"
+      ],
+      [
+        "/products?page=3",
+        "GET /products"
+      ],
+      [
+        "/products?by_category_slug=hand-tools&sort=name,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=hand-tools&sort=name,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=hand-tools&sort=price,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=hand-tools&sort=price,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=power-tools&sort=name,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=power-tools&sort=name,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=power-tools&sort=price,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=power-tools&sort=price,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=other&sort=name,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=other&sort=name,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=other&sort=price,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=other&sort=price,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=hammer&sort=name,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=hammer&sort=name,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=hammer&sort=price,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=hammer&sort=price,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=pliers&sort=name,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=pliers&sort=name,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=pliers&sort=price,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=pliers&sort=price,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=drill&sort=name,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=drill&sort=name,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=drill&sort=price,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=drill&sort=price,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=saw&sort=name,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=saw&sort=name,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=saw&sort=price,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=saw&sort=price,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=wrench&sort=name,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=wrench&sort=name,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=wrench&sort=price,asc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products?by_category_slug=wrench&sort=price,desc&page=1",
+        "GET /products?filter"
+      ],
+      [
+        "/products/search?q=pliers",
+        "GET /products/search"
+      ],
+      [
+        "/products/search?q=hammer",
+        "GET /products/search"
+      ],
+      [
+        "/products/search?q=saw",
+        "GET /products/search"
+      ],
+      [
+        "/products/search?q=drill",
+        "GET /products/search"
+      ],
+      [
+        "/products/search?q=wrench",
+        "GET /products/search"
+      ],
+      [
+        "/products/search?q=screwdriver",
+        "GET /products/search"
+      ],
+      [
+        "/products/search?q=sander",
+        "GET /products/search"
+      ],
+      [
+        "/products/search?q=tape",
+        "GET /products/search"
+      ],
+      [
+        "/products/search?q=chisel",
+        "GET /products/search"
+      ],
+      [
+        "/products/search?q=measure",
+        "GET /products/search"
+      ],
+      [
+        "/products/search?q=bolt",
+        "GET /products/search"
+      ],
+      [
+        "/products/search?q=workbench",
+        "GET /products/search"
+      ],
+      [
+        "/products/01M8M15S2GT05XE5XQB37V9Y1S",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2H8RT88CG8TJSSWPWG",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2WP34A5N7SKD6P0ZR0",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2D6HV1TCXJ32VMK9JK",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2J74RN2SZTMHT27X2R",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2WP34A5N7SKD6P0ZR1",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2E8NAQCN2106YTVF5D",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2FXAJHVMATCZPAWW7Z",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2E8NAQCN2106YTVF5B",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2C9BNGYK0WPMZCCC6M",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2NG1N51MN1GG9GF0S4",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2YWA3ZHWYN170MEESZ",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2XFT8KBNWWT5MTC7HT",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2XFT8KBNWWT5MTC7HR",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2XFT8KBNWWT5MTC7HS",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2GT05XE5XQB37V9Y1Q",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2QFA846GJJXDNVH7M2",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2S3VK0SX8MWXJS0AX7",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2P6901F54TJWNKR2NM",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2R3G81AXKAAM5VM3BC",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2E8NAQCN2106YTVF5C",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2VNBHP816HN099M37H",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2R3G81AXKAAM5VM3BD",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2K1W9RSAKXGA8BAVAS",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2H8RT88CG8TJSSWPWK",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2QFA846GJJXDNVH7M1",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2H8RT88CG8TJSSWPWH",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2H8RT88CG8TJSSWPWJ",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2C9BNGYK0WPMZCCC6N",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2MAW0A5JWWEGJKGVR8",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2WP34A5N7SKD6P0ZR2",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2MAW0A5JWWEGJKGVR6",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2MAW0A5JWWEGJKGVR7",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2P6901F54TJWNKR2NN",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2VNBHP816HN099M37J",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2FXAJHVMATCZPAWW7Y",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2D6HV1TCXJ32VMK9JN",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2K1W9RSAKXGA8BAVAV",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2NG1N51MN1GG9GF0S3",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2J74RN2SZTMHT27X2T",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2K1W9RSAKXGA8BAVAT",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2K1W9RSAKXGA8BAVAR",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2TXFZV9FG1V1SVAN94",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2S3VK0SX8MWXJS0AX6",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2J74RN2SZTMHT27X2S",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2GT05XE5XQB37V9Y1R",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2VNBHP816HN099M37G",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2TXFZV9FG1V1SVAN95",
+        "GET /products/{id}"
+      ],
+      [
+        "/products/01M8M15S2GT05XE5XQB37V9Y1S/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2H8RT88CG8TJSSWPWG/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2WP34A5N7SKD6P0ZR0/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2D6HV1TCXJ32VMK9JK/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2J74RN2SZTMHT27X2R/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2WP34A5N7SKD6P0ZR1/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2E8NAQCN2106YTVF5D/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2FXAJHVMATCZPAWW7Z/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2E8NAQCN2106YTVF5B/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2C9BNGYK0WPMZCCC6M/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2NG1N51MN1GG9GF0S4/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2YWA3ZHWYN170MEESZ/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2XFT8KBNWWT5MTC7HT/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2XFT8KBNWWT5MTC7HR/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2XFT8KBNWWT5MTC7HS/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2GT05XE5XQB37V9Y1Q/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2QFA846GJJXDNVH7M2/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2S3VK0SX8MWXJS0AX7/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2P6901F54TJWNKR2NM/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2R3G81AXKAAM5VM3BC/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2E8NAQCN2106YTVF5C/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2VNBHP816HN099M37H/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2R3G81AXKAAM5VM3BD/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2K1W9RSAKXGA8BAVAS/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2H8RT88CG8TJSSWPWK/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2QFA846GJJXDNVH7M1/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2H8RT88CG8TJSSWPWH/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2H8RT88CG8TJSSWPWJ/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2C9BNGYK0WPMZCCC6N/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2MAW0A5JWWEGJKGVR8/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2WP34A5N7SKD6P0ZR2/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2MAW0A5JWWEGJKGVR6/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2MAW0A5JWWEGJKGVR7/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2P6901F54TJWNKR2NN/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2VNBHP816HN099M37J/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2FXAJHVMATCZPAWW7Y/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2D6HV1TCXJ32VMK9JN/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2K1W9RSAKXGA8BAVAV/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2NG1N51MN1GG9GF0S3/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2J74RN2SZTMHT27X2T/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2K1W9RSAKXGA8BAVAT/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2K1W9RSAKXGA8BAVAR/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2TXFZV9FG1V1SVAN94/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2S3VK0SX8MWXJS0AX6/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2J74RN2SZTMHT27X2S/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2GT05XE5XQB37V9Y1R/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2VNBHP816HN099M37G/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/products/01M8M15S2TXFZV9FG1V1SVAN95/related",
+        "GET /products/{id}/related"
+      ],
+      [
+        "/categories/tree",
+        "GET /categories/tree"
+      ],
+      [
+        "/brands",
+        "GET /brands"
+      ]
+    ]
+  }
+}
