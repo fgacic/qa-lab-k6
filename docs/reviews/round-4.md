@@ -1,6 +1,6 @@
 # Round 4 review (independent; RUBRIC.md applied literally)
 
-Reviewed at `c45f1e4` (main). Read-only: no k6 run, no requests, no reseed. Checks run: `eslint . --max-warnings=0` (clean), `actionlint` (clean), `k6 inspect` on all 10 scenarios (all parse), a node probe of `lib/guard.js` (43 hostile BASE_URLs), a comment-stripped `git diff <lab_commit> HEAD` per run, and every README figure re-derived from `summary.json`, `timeline.json/csv`, `meta.json`, `comparison.md` and `repeatability.md`.
+Reviewed at `adf962b` (main). Read-only: no k6 run, no requests, no reseed. Checks run: `eslint . --max-warnings=0` (clean), `actionlint` (clean), `k6 inspect` on all 10 scenarios (all parse), a node probe of `lib/guard.js` (43 hostile BASE_URLs), a comment-stripped `git diff <lab_commit> HEAD` per run, and every README figure re-derived from `summary.json`, `timeline.json/csv`, `meta.json`, `comparison.md` and `repeatability.md`.
 
 ## 1. Scores
 
@@ -24,7 +24,7 @@ Verified rather than assumed:
 
 ### 2a. Guard attack (`lib/guard.js`, run with node, output in the job tmp dir only)
 
-Refused: userinfo (`127.0.0.1@evil.com`, `127.0.0.1:80@evil.com`), `#@`, `?@`, backslash forms (`evil.com\@127.0.0.1`, `127.0.0.1\.evil.com`), look-alikes (`127.0.0.1.evil.com`, `localhost.evil.com`, `web.internal`), trailing dot, fullwidth and ideographic-dot hosts, tab/newline injection, a second colon, a non-digit port, IPv6, `127.1`, `0.0.0.0`, other schemes, scheme-less. Accepted: the three own hosts, with or without a trailing slash, upper case, `http://localhost:` (empty port, harmless). Residual, not a critical: `web` (`config.js:8`) is a bare name, so outside the compose network a resolver search domain could map it elsewhere. The README says nothing about that, and no guard test is committed (`tests/` is empty although commit b3a281b says "tested").
+Refused: userinfo (`127.0.0.1@evil.com`, `127.0.0.1:80@evil.com`), `#@`, `?@`, backslash forms (`evil.com\@127.0.0.1`, `127.0.0.1\.evil.com`), look-alikes (`127.0.0.1.evil.com`, `localhost.evil.com`, `web.internal`), trailing dot, fullwidth and ideographic-dot hosts, tab/newline injection, a second colon, a non-digit port, IPv6, `127.1`, `0.0.0.0`, other schemes, scheme-less. Accepted: the three own hosts, with or without a trailing slash, upper case, `http://localhost:` (empty port, harmless). Residual, not a critical: `web` (`config.js:8`) is a bare name, so outside the compose network a resolver search domain could map it elsewhere. The README says nothing about that, and no guard test is committed (`tests/` is empty although commit 5096d70 says "tested").
 
 ### 2b. Table
 
@@ -50,10 +50,10 @@ Method: each scenario plus every lib file it imports, comments and blank lines s
 
 | Runs | lab_commit | Difference to HEAD |
 |---|---|---|
-| smoke x3, regression, stress, spike, cache x3 | `b3a281b` | **comments only** (counts as produced by the current scripts) |
-| breakpoint `…131723Z`, recovery `…132420Z`, cache-flush x2 (API-09) | `0339c86` | more than comments: `lib/guard.js` new and `config.js` uses it, `options.js` gains a `limits` parameter, `summary.js` gains evidence rows, `profiles.js` gains SPIKE baseline and REGRESSION_LIMITS. `BREAKPOINT`, `RECOVERY`, `API09` and `reads.js` are unchanged, so the scenarios behave the same. |
-| average `…124025Z`, repeat x3 `…115709Z/122415Z/123156Z` | `f9e2fbd` | more than comments: SETUP/TEARDOWN 3m to 5m, `ACCOUNT_POOL_CAP`/`accountsFor` (no effect at 120 VUs), `'other'` error class, `limits` param. Behaviourally equivalent at 120 VUs. |
-| soak `…110117Z` | `e65b987` | as above, plus `data.js` single SharedArray to one per list and named journey constants. Behaviourally equivalent. |
+| smoke x3, regression, stress, spike, cache x3 | `5096d70` | **comments only** (counts as produced by the current scripts) |
+| breakpoint `…131723Z`, recovery `…132420Z`, cache-flush x2 (API-09) | `56cf084` | more than comments: `lib/guard.js` new and `config.js` uses it, `options.js` gains a `limits` parameter, `summary.js` gains evidence rows, `profiles.js` gains SPIKE baseline and REGRESSION_LIMITS. `BREAKPOINT`, `RECOVERY`, `API09` and `reads.js` are unchanged, so the scenarios behave the same. |
+| average `…124025Z`, repeat x3 `…115709Z/122415Z/123156Z` | `2d12e33` | more than comments: SETUP/TEARDOWN 3m to 5m, `ACCOUNT_POOL_CAP`/`accountsFor` (no effect at 120 VUs), `'other'` error class, `limits` param. Behaviourally equivalent at 120 VUs. |
+| soak `…110117Z` | `de8489c` | as above, plus `data.js` single SharedArray to one per list and named journey constants. Behaviourally equivalent. |
 | `results/average/20261129T015518Z-repeat-…-3`, `results/breakpoint/20261128T234303Z` | `ca9b07d` | round-0 scripts, differ throughout; kept as labelled history (README:113, 131), not cited as coverage evidence. |
 
 README:77 discloses the commits of the first four groups.
@@ -99,7 +99,7 @@ Score 2 = (17.5 / 18 = 97.22%) / 10 = **9.72**.
 | 6 | `README.md:16` | "no bucket passed 26 ms" | 26.3 and 26.2 ms at 75 s and 80 s (`timeline.csv`); README:84 and 111 give 26.3 |
 | 7 | `README.md:142` | limit 14 is "above every committed run's host-load peak" | `results/average/20261129T015518Z-…-3` committed with peak 65.84 (README:131 itself explains it) |
 | 8 | `README.md:81` | "read p95 … over 55, 77 and 77 requests" | those are total `http_reqs` including setup (`summary.json`), not read counts |
-| 9 | `lib/profiles.js:15-16,41-45,98-99`, `stress.js:14-16`, `spike.js:16-19` | figures from replaced runs (600 accounts in ~160 s; 1,040/s; 65 ms last bucket; 177-415 ms buckets) | not verifiable from the committed tree; they exist only in git (`8740a51`, `3632fea`). The two I checked there (stress 59 ms / 486%, round-0 breakpoint 363.8/s, 16.61) are correct |
+| 9 | `lib/profiles.js:15-16,41-45,98-99`, `stress.js:14-16`, `spike.js:16-19` | figures from replaced runs (600 accounts in ~160 s; 1,040/s; 65 ms last bucket; 177-415 ms buckets) | not verifiable from the committed tree; they exist only in git (`8f6aeee`, `c45c492`). The two I checked there (stress 59 ms / 486%, round-0 breakpoint 363.8/s, 16.61) are correct |
 | 10 | `scripts/run.sh:33-34` | `SKIP_LOAD_GUARD` is recorded as "skipped: recovery runs straight after the breakpoint" | `ci.yml` sets `SKIP_LOAD_GUARD=1` for manual heavy runs, which would be mislabelled in `meta.json` (scripts, not scored) |
 
 Everything else I recomputed matches: headline 1,050/s and 302 ms at 1,022/s; 5-13 ms buckets (79.5 ms at 355 s); 529 dropped iterations and 603 peak VUs; API 494%/DB 0%/web 28%/k6 80-89%; stress 9.2/15.0 ms and signins 0-23 (mean 7.6); spike 733 req/s, 89.6 ms, 8.7 ms, first breach 231 ms at 200 s; soak 9.1/11.5/9.2; the journeys table to the decimal; API-09 table and 17.6x; cache medians, 144/143/143 of 145 and 4.519/4.494/4.523 ms; repeatability CV 1.7%/1.6%.

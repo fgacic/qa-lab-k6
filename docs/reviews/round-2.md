@@ -1,11 +1,11 @@
-# Round 2 review (independent, rubric: docs/reviews/RUBRIC.md, commit 8740a51)
+# Round 2 review (independent, rubric: docs/reviews/RUBRIC.md, commit 8f6aeee)
 
 ## 1. Scores
 
 - **Score 1 (script quality): 8.00 / 10**
 - **Score 2 (coverage): 8.89 / 10** (16 of 18 = 88.89%)
 
-Read-only review. Nothing was run against the stack. Checks performed: `eslint . --max-warnings=0` clean, `k6 inspect` parses all 10 scenarios, `actionlint` clean, every number in README.md compared with `results/*/*/summary.md`, `timeline.json`, `meta.json`, `results/api09/*/comparison.md`, `results/repeatability/*/repeatability.md`. `git diff e65b987 8740a51 -- scenarios lib` is empty, so the committed runs were produced by the scripts under review.
+Read-only review. Nothing was run against the stack. Checks performed: `eslint . --max-warnings=0` clean, `k6 inspect` parses all 10 scenarios, `actionlint` clean, every number in README.md compared with `results/*/*/summary.md`, `timeline.json`, `meta.json`, `results/api09/*/comparison.md`, `results/repeatability/*/repeatability.md`. `git diff de8489c 8f6aeee -- scenarios lib` is empty, so the committed runs were produced by the scripts under review.
 
 No critical item was found in any script. Verified: every scenario has real thresholds that fail the run (the `max>=0` / `count>=0` ones in `lib/options.js:26-27` are intentional keep-alives, the rest are limits); `check()` on every response in `lib/http.js:58`; `sleep()` only in `lib/think.js:7` (randomised 1-3 s); `BASE_URL` env-driven with a own-host guard (`lib/config.js:8-15`, refuses `127.0.0.1@evil`, `localhost.evil.com`); module state per VU (`lib/session.js:26-27`, `lib/http.js:19`, `lib/api09.js:35`); one account per VU by `exec.vu.idInTest` (`lib/session.js:34`; in regression the 5 shop VUs get ids 11-15, distinct mod 5); every request named and tagged; errors classified by status (`lib/http.js:23-32,61`); `handleSummary` in all ten.
 

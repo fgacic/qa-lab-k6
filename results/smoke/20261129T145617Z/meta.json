@@ -11,7 +11,7 @@
   "load_guard": "not applied: light scenario",
   "k6": "v2.3.0",
   "toolshop_ref": "ae7caecb811dd8952c09d997e69be7cb946ecd44",
-  "lab_commit": "d1712a4",
+  "lab_commit": "3c65a56",
   "lab_tree_clean": true,
   "k6_args": "",
   "load1_at_end": 2.66,

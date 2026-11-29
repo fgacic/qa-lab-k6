@@ -1,4 +1,4 @@
-# Review round 1 (commit 3632fea, "Round 0")
+# Review round 1 (commit c45c492, "Round 0")
 
 Scored with exactly the two rubrics in `docs/reviews/RUBRIC.md`. Read-only review: nothing was run against the stack.
 Run locally: `npx eslint . --max-warnings=0` clean, `actionlint` clean, `k6 inspect` parses all 10 scenarios.

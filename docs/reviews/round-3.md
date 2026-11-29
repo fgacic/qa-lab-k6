@@ -1,4 +1,4 @@
-# Round 3 review (independent, read-only, commit 05d7285)
+# Round 3 review (independent, read-only, commit 38359a5)
 
 Scored with exactly the two rubrics in `docs/reviews/RUBRIC.md`. `round-1.md`, `round-2.md` and `HISTORY.md` were not read.
 Checks run: `eslint . --max-warnings=0` (clean), `k6 inspect` on all 10 scenarios (all parse), `actionlint` (clean), `git status` (clean tree).
@@ -35,15 +35,15 @@ Verified OK, no deduction: every threshold can fail the run (exit 99; `breakpoin
 | `scenarios/recovery.js` | **9.25** | S2 -0.5; -0.25 (info): `recovery.js:1-3` only means "recovery" when run straight after the breakpoint (`scripts/breakpoint.sh`). Run alone it is a 90 reads/s average-rate test, and nothing in the script guards or records that an overload came first. |
 | `scenarios/cache-flush.js` | **9.00** | S2 -0.5; -0.5 (warning, magic number): `cache-flush.js:69` has a bare `- 1` tolerance in the writer threshold, unnamed. |
 | `scenarios/cache.js` | **9.25** | S2 -0.5; -0.25 (info): `cache.js:22-25` says "Measured 1.4x (cold 6.8 ms, warm 4.7 ms)", but the three committed runs show cold 6.4-6.6 and warm 4.5-4.6 ms (1.42-1.43x). The 20x headroom on `cache.js:42-43` is acknowledged at `cache.js:35-36` and the tight `checks{phase:*}==1` and verdict checks carry the verdict, so no deduction. |
-| `scenarios/regression.js` | **8.25** | S1 -0.5; S2 -0.5; -0.5 (warning, gate cannot detect a regression): `regression.js:3-6` / `profiles.js:131-136` set `CI_SLACK = 3`, so read p95 must exceed 300 ms (p99 750 ms) while the committed run measured 15.8 ms (about 19x headroom). Only a clear break fails it. The comment concedes it is "a first guess"; -0.25 (info, possibly stale comment): `regression.js:5` says "no CI run exists", but the README and `f9e2fbd` describe regression runs on main feeding a trend. I could not check the CI history offline. |
+| `scenarios/regression.js` | **8.25** | S1 -0.5; S2 -0.5; -0.5 (warning, gate cannot detect a regression): `regression.js:3-6` / `profiles.js:131-136` set `CI_SLACK = 3`, so read p95 must exceed 300 ms (p99 750 ms) while the committed run measured 15.8 ms (about 19x headroom). Only a clear break fails it. The comment concedes it is "a first guess"; -0.25 (info, possibly stale comment): `regression.js:5` says "no CI run exists", but the README and `2d12e33` describe regression runs on main feeding a trend. I could not check the CI history offline. |
 | **Mean** | **8.93** | (9.00 + 9.00 + 8.75 + 8.50 + 9.00 + 9.25 + 9.25 + 9.00 + 9.25 + 8.25) / 10 = 89.25 / 10 |
 
 Cap check: no critical in any script, so nothing is held to 6. None of the six critical items (thresholds that cannot fail, no `check()`, fixed `sleep()` sync, hard-coded host, shared mutable state, load to a foreign host) was found.
 
-Result provenance (`git diff <lab_commit> 05d7285 -- scenarios lib data`):
-- Smoke, regression, breakpoint, recovery, spike, cache-flush and cache ran on `0339c86`. Only `lib/profiles.js` differs now (comments plus one constant edit): same scripts.
-- Average, soak and the average repeat set ran on `f9e2fbd` / `e65b987` (round-1). Since then: per-list SharedArrays, `'other'` error class, 5 min setup timeout and the account cap. None changes the request pattern at 120 VUs. README:77 discloses this.
-- **Stress ran on `e65b987` and registered 450 accounts** (one per VU; 114 s setup in `timeline.json`). The current `lib/setup.js:99` / `profiles.js:23` cap the pool at 300, so 150 VUs now share accounts. The scenario file differs only in comments, but the lib does not. README:77 says "round-1 scripts" without naming this difference.
+Result provenance (`git diff <lab_commit> 38359a5 -- scenarios lib data`):
+- Smoke, regression, breakpoint, recovery, spike, cache-flush and cache ran on `56cf084`. Only `lib/profiles.js` differs now (comments plus one constant edit): same scripts.
+- Average, soak and the average repeat set ran on `2d12e33` / `de8489c` (round-1). Since then: per-list SharedArrays, `'other'` error class, 5 min setup timeout and the account cap. None changes the request pattern at 120 VUs. README:77 discloses this.
+- **Stress ran on `de8489c` and registered 450 accounts** (one per VU; 114 s setup in `timeline.json`). The current `lib/setup.js:99` / `profiles.js:23` cap the pool at 300, so 150 VUs now share accounts. The scenario file differs only in comments, but the lib does not. README:77 says "round-1 scripts" without naming this difference.
 
 ## 3. Score 2: coverage (18 items)
 
@@ -86,12 +86,12 @@ Kept-out items (one sentence each in README:152-159): the seven reports (155), a
 | M7 | `stress.js:14`, `profiles.js:58` | "single 5-second buckets at 204-413 ms" | Buckets are 177 / 358 / 214 / 415 ms (README:111 says so), so the comment range is wrong at both ends. |
 | M8 | `cache.js:22-25` | "cold 6.8 ms, warm 4.7 ms" | Committed: cold 6.4-6.6, warm 4.5-4.6 ms. |
 | M9 | `breakpoint.js:17` | "a staircase to maxRate" | `ramping-arrival-rate` ramps linearly between targets (README:18 "+50 every 20 s" is true of the slope). |
-| M10 | `regression.js:5` | "no CI run exists" | README:71 and commit `f9e2fbd` describe regression runs on main. Unverifiable offline; one of the two is stale. |
+| M10 | `regression.js:5` | "no CI run exists" | README:71 and commit `2d12e33` describe regression runs on main. Unverifiable offline; one of the two is stale. |
 | M11 | `results/repeatability/cache-20261129T135928Z/repeatability.md` | host-load column "4.08 / 0" (peak 0) | Peak load is absent for these short runs and is printed as 0, which reads as a measurement. |
 | M12 | README:77 | stress came from "the round-1 scripts" | True, but the lib then registered 450 accounts and now registers 300 (section 2, provenance). |
 | M13 | README:129 / M-info | "a browser or CDN skips the request for two minutes" | HTTP semantics, not measured here. k6 has no HTTP cache, which README:129 says. Stated as fact, not shown. |
 
-Verified correct (spot-checked against files): smoke 29-31 ms / 88-91 ms and load 2.7-4.1; regression 23 req/s, 15.8 ms, load 9.3 start / 9.0 peak; average, stress, soak and breakpoint tables (p95, p99, req/s, drop count 529, VUs 200→603, bucket series 79.5 / 24 / 33 / 41 / 302 / 461 / 572 ms); API-09 table; average repeat statistics; cache medians and 1.42-1.43x; round-0 history (`3632fea` timeline: 363.8 req/s, 371.3 ms, peak load 16.61; invalid average run: load 65.84, p95 465.3 ms).
+Verified correct (spot-checked against files): smoke 29-31 ms / 88-91 ms and load 2.7-4.1; regression 23 req/s, 15.8 ms, load 9.3 start / 9.0 peak; average, stress, soak and breakpoint tables (p95, p99, req/s, drop count 529, VUs 200→603, bucket series 79.5 / 24 / 33 / 41 / 302 / 461 / 572 ms); API-09 table; average repeat statistics; cache medians and 1.42-1.43x; round-0 history (`c45c492` timeline: 363.8 req/s, 371.3 ms, peak load 16.61; invalid average run: load 65.84, p95 465.3 ms).
 Note: the stress p99 is 236.5 ms in `timeline.json` (README:84) and 234.7 ms in `summary.md`; both are committed, from different bucketing. Not counted as a mismatch.
 
 ## 5. Prioritised fix list (smallest effective change first)

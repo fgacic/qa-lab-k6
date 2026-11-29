@@ -1,6 +1,6 @@
 # Round 5 review (independent, rubric: docs/reviews/RUBRIC.md, applied literally)
 
-Reviewed commit: efaaed2 (HEAD, main). Read-only: no k6 run, no requests to 127.0.0.1:8093. Checks run: `eslint . --max-warnings=0` (clean), `npm run test:guard` (29 of 29 pass), `actionlint` (clean), `k6 inspect` on all 10 scenarios (all parse).
+Reviewed commit: ee6fcfa (HEAD, main). Read-only: no k6 run, no requests to 127.0.0.1:8093. Checks run: `eslint . --max-warnings=0` (clean), `npm run test:guard` (29 of 29 pass), `actionlint` (clean), `k6 inspect` on all 10 scenarios (all parse).
 
 ## 1. Scores
 
@@ -11,7 +11,7 @@ Reviewed commit: efaaed2 (HEAD, main). Read-only: no k6 run, no requests to 127.
 
 No critical item found in any script. No warning-level item found. Every deduction below is Info-level (rationale comments that disagree with the committed results). Score 1 would be 10.00 if comments that cite stale figures were not counted against the rubric's Info item "comments on why the stages and thresholds were chosen"; they are counted here because the brief asks that code comments agree with committed results.
 
-Run provenance verified: every cited run has `meta.json` `lab_commit` d1712a4, `lab_tree_clean: true`, none flagged noisy (the two labelled history runs carry ca9b07d). `git diff d1712a4 HEAD -- scenarios lib data` shows only comment changes (lib/profiles.js:93-98, 131-134; scenarios/regression.js:6), so the runs are valid for HEAD.
+Run provenance verified: every cited run has `meta.json` `lab_commit` 3c65a56, `lab_tree_clean: true`, none flagged noisy (the two labelled history runs carry ca9b07d). `git diff 3c65a56 HEAD -- scenarios lib data` shows only comment changes (lib/profiles.js:93-98, 131-134; scenarios/regression.js:6), so the runs are valid for HEAD.
 
 ## 2. Score 1: per script (with the lib/ helpers each imports)
 
@@ -76,13 +76,13 @@ README numbers were checked against summary.md/json, timeline.json/csv, meta.jso
 | lib/config.js:21-22 | sign-in "74-94 ms across the committed runs" | p95 63.1 to 92.6 ms | comment |
 | lib/config.js:22 vs README.md:35 | read limit "~11x" the steady p95 (also "~27x" for write and checkout) | README says ~12x, 28x, 29x (100/8.4, 300/10.8, 500/17.3) | comment vs README disagree |
 | lib/profiles.js:42-43 | "read p95 8.8 ms over three clean runs" | 8.3-8.6, mean 8.4 | comment |
-| lib/profiles.js:36-37 | "(results/ at 8740a51)", 359.3 req/s at stress, 96.1 at average | 8740a51 results were replaced; the committed stress run is 358.5, average 96.4 (96.1 is repeat run 1) | comment cites uncommitted run |
+| lib/profiles.js:36-37 | "(results/ at 8f6aeee)", 359.3 req/s at stress, 96.1 at average | 8f6aeee results were replaced; the committed stress run is 358.5, average 96.4 (96.1 is repeat run 1) | comment cites uncommitted run |
 | lib/profiles.js:15-18, lib/setup.js:49-51 | "200 took 11.4 s (measured)" | no committed run registers 200 accounts (average setup: 120 accounts, 7 s; spike 1,000, 65 s) | figure not in committed files |
 | lib/profiles.js:39 | sign-ins "~86-94 ms" | smoke only; average/stress/soak sign-in p95 63-73 ms | comment |
 | scenarios/soak.js:13-14 | 9.1 / 11.5 / 9.2 ms, average 8.8 ms, "~3x" | 8.4 / 8.7 / 8.7, 8.4; README.md:19 says 3.5x | comment |
 | scenarios/spike.js:15-16 | "733 measured over the run, ramps included" | 731.3 in the spike phase only | comment |
 | scenarios/cache.js:23-25 | cold 6.2-6.4, warm 4.4-4.6 ms | cold 6.3-6.5, warm 4.4-4.5 ms (README.md "The cache effect" is right) | comment |
-| scenarios/stress.js:14-17, lib/profiles.js:51-55 | round 3: 9.2 ms, API 186%; round 1: 59 ms, 177-415 ms buckets | neither run is committed (README.md:114 gives the git refs c45f1e4 and 8740a51; the comments give none) | history, unreferenced |
+| scenarios/stress.js:14-17, lib/profiles.js:51-55 | round 3: 9.2 ms, API 186%; round 1: 59 ms, 177-415 ms buckets | neither run is committed (README.md:114 gives the git refs adf962b and 8f6aeee; the comments give none) | history, unreferenced |
 | lib/profiles.js:92-98 | first run "p95 6-9 ms ... 65 ms in the last full bucket, API 481-493%" | run replaced; README.md ("Capacity") reports 5-13 ms for the committed run | history |
 | README.md "Results" breakpoint row | quotes the console line `scripts/breakpoint.sh reported "stopped by read p95 > 100 ms … and dropped iterations"` | message is printed by scripts/breakpoint.sh:34-42 but not saved in any committed file; the same fact is derivable from summary.json thresholds | evidence not committed |
 
@@ -93,8 +93,8 @@ All items are comment or text edits: none needs a new load run.
 1. Info (comments on why): rewrite the figures in scenarios/soak.js:13-14 to the committed 8.4 / 8.7 / 8.7 ms and 8.4 ms, and "~3x" to "~3.5x" (README wording). Worth +0.5 on soak.
 2. Info: scenarios/cache.js:23-25, cold "6.3-6.5 ms", warm "4.4-4.5 ms". Worth +0.5 on cache.
 3. Info: lib/config.js:21-25, state sign-in "63-93 ms", use "~12x" (100/8.4) and "~28x / ~29x" to match README.md:35. Worth +0.25 on every script (+0.25 on the mean).
-4. Info: lib/profiles.js:42-43, "8.4 ms over three clean runs"; lib/profiles.js:36-37, cite the committed runs (96.4 average, 358.5 stress) instead of 8740a51; profiles.js:39, "63-94 ms". Worth +0.25 on average.
+4. Info: lib/profiles.js:42-43, "8.4 ms over three clean runs"; lib/profiles.js:36-37, cite the committed runs (96.4 average, 358.5 stress) instead of 8f6aeee; profiles.js:39, "63-94 ms". Worth +0.25 on average.
 5. Info: scenarios/spike.js:15-16, "731 req/s measured in the spike phase". Worth +0.25 on spike.
-6. Honesty: where a comment keeps a figure from a replaced run (stress.js:14-17, profiles.js:51-55, 92-98), add the git ref the README uses (c45f1e4, 8740a51), or drop the figure. For the "200 accounts in 11.4 s" claim (profiles.js:15-18, setup.js:49-51), either cite the committed run it came from or restate it from the committed 120-account (7 s) and 1,000-account (65 s) setups.
+6. Honesty: where a comment keeps a figure from a replaced run (stress.js:14-17, profiles.js:51-55, 92-98), add the git ref the README uses (adf962b, 8f6aeee), or drop the figure. For the "200 accounts in 11.4 s" claim (profiles.js:15-18, setup.js:49-51), either cite the committed run it came from or restate it from the committed 120-account (7 s) and 1,000-account (65 s) setups.
 7. Honesty: save the breakpoint stop reason in the run (for example write `stopped_by` into `meta.json` from scripts/breakpoint.sh) or reword the README sentence to point at the failed thresholds in `summary.md`. The latter needs no new run.
 8. Optional, no score effect: import `OWN_HOSTS` into tests/guard.test.mjs from a node-loadable module so the test follows config.js, and pin the port.
