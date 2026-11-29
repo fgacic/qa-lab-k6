@@ -16,6 +16,7 @@
     "lint": "eslint . --max-warnings=0 && npm run lint:k6 && npm run lint:workflows",
     "lint:k6": "for f in scenarios/*.js; do k6 inspect \"$f\" > /dev/null || exit 1; done && echo 'k6 inspect: all scenarios parse'",
     "lint:workflows": "actionlint",
+    "test:guard": "node --test tests/*.test.mjs",
     "smoke": "scripts/run.sh smoke",
     "regression": "scripts/run.sh regression",
     "average": "scripts/toolshop.sh reseed && scripts/run.sh average",

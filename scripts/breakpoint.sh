@@ -42,5 +42,15 @@ case "$code" in
   99) echo "breakpoint: run aborted as designed (k6 exit 99); ${stopped_by}" ;;
   *) echo "breakpoint: failed with exit code $code" >&2; exit "$code" ;;
 esac
+# Recovery only means something after an overload: the breakpoint must have stopped on the read p95 threshold.
+# Otherwise there is nothing to recover from, and a "recovered" verdict would be vacuous.
+case "$stopped_by" in
+  *"read p95"*) ;;
+  *)
+    reason="${stopped_by:-reached the maxRate without stopping}"
+    echo "recovery skipped: the breakpoint did not overload the API (${reason}), so there is nothing to recover from" >&2
+    exit 4
+    ;;
+esac
 # No reseed in between: recovery is about the stack exactly as the overload left it.
-SKIP_LOAD_GUARD=1 scripts/run.sh recovery
+SKIP_LOAD_GUARD=1 scripts/run.sh recovery -e AFTER_OVERLOAD=1

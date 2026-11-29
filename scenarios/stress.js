@@ -1,7 +1,7 @@
-// STRESS: what happens well past average load? Ramps from average to STRESS_VUS (3.75× average, about 330 requests/s;
-// measured 356-359 req/s) and holds it, to see whether latency settles at a higher level or
-// keeps climbing, and whether errors appear. Thresholds allow STRESS_SLACK× the SLO on latency (degrading is expected) but
-// no more errors than normal: a stressed shop may be slow, it must not fail.
+// STRESS: what happens well past average load? Ramps from average to STRESS_VUS (3.75× average, about 360 requests/s;
+// measured 356-359 req/s) and holds it, to see whether latency settles at a higher level or keeps climbing, and whether
+// errors appear. It asserts one thing: at 3.75× average the shop still meets the plain SLO (read p95 < 100 ms, p99 <
+// 250 ms, writes and checkout as the SLO, errors 1%). Where it stops meeting it is the breakpoint's question, not this one's.
 import { SLO } from '../lib/config.js';
 import { shopperVisit } from '../lib/mix.js';
 import { perRoute, sloThresholds, SUMMARY_TREND_STATS } from '../lib/options.js';
@@ -11,17 +11,16 @@ import { deleteCustomers, shopperSetup } from '../lib/setup.js';
 import { signInAdmin } from '../lib/session.js';
 import { summaryFor } from '../lib/summary.js';
 
-// 3×: read p95 < 300 ms, set before the runs. One 450-shopper run (round 1, host load peaking at 11.3) had single
-// 5-second buckets at 177-415 ms with the API at 486% CPU; a later quiet one (round 3, peak 6.3) held read p95 at
-// 9.2 ms with the API at 186%. Near the ceiling the tail can queue, so 3× the SLO is the bound for "degrades but holds".
-// Errors stay at the plain 1%.
-const STRESS_SLACK = 3;
+// The plain SLO, no slack. An earlier 3× limit (300 ms) was 32× the measured 9.2 ms, so the run could not bend. The
+// two 450-shopper runs: round 1 (noisy host, load peaking at 11.3) read p95 59 ms with single 5-second buckets at
+// 177-415 ms and the API at 486% CPU; round 3 (quiet host, peak 6.3) read p95 9.2 ms with the API at 186%. Both are
+// inside 100 ms, so the plain SLO is a fair bound that the noisy run came closest to.
 const plan = phasedStages(STRESS);
 
 export const options = {
   scenarios: { stress: { executor: 'ramping-vus', startVUs: 0, stages: plan.stages, gracefulRampDown: RAMP_DOWN_GRACE } },
   thresholds: {
-    ...sloThresholds({ slack: STRESS_SLACK, phase: 'stressed' }),
+    ...sloThresholds({ phase: 'stressed' }),
     // The warm-up at average load must still meet the plain SLO: proves the stack was healthy before the stress.
     'http_req_duration{kind:read,phase:warm-up}': [`p(95)<${SLO.readP95}`],
     ...perRoute(),
@@ -40,4 +39,4 @@ export default function (ctx) {
 
 export const teardown = (ctx) => deleteCustomers(signInAdmin(), ctx.customers);
 
-export const handleSummary = summaryFor('stress', `Stress: the journey mix at 3.75× average, latency allowed ${STRESS_SLACK}× the SLO, errors not.`);
+export const handleSummary = summaryFor('stress', `Stress: the journey mix at 3.75× average, held to the plain SLO.`);

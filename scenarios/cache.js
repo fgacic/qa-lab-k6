@@ -21,7 +21,7 @@ import { summaryFor } from '../lib/summary.js';
 const PUBLIC = 'public';
 const MAX_AGE = 'max-age=120';
 // Warm reads must be at least this much faster than cold at the median, or the cache has stopped working. Measured
-// 1.4x (cold 6.4-6.6 ms, warm 4.5-4.6 ms over three runs) on the seeded shop: most of a request is Laravel booting, not the query the cache
+// 1.4x (cold medians 6.2-6.4 ms, warm 4.4-4.6 ms over three runs) on the seeded shop: most of a request is Laravel booting, not the query the cache
 // saves, so the bar sits below that.
 const WARM_SPEEDUP = 1.15;
 // The cold pass is only cold if the cache really was empty. Per key, cold must be slower than warm; a few keys can tie
@@ -34,6 +34,8 @@ const keysColdSlower = new Counter('cache_keys_cold_slower');
 const medianColdMs = new Gauge('cache_median_cold_ms');
 const medianWarmMs = new Gauge('cache_median_warm_ms');
 const medianRevalidatedMs = new Gauge('cache_median_revalidated_ms');
+// Reads whose warm answer had no ETag, so they could not be revalidated: counted and failed in the revalidated phase.
+const missingEtags = new Counter('cache_missing_etags');
 const SETUP_LIST_QUERY = 'sort=name,asc';
 
 export const options = {
@@ -82,6 +84,13 @@ function pass(phase, paths, etags) {
   const byPath = {};
   const seen = {};
   for (const [path, name] of paths) {
+    if (etags && !etags[path]) {
+      // Sending `If-None-Match: undefined` would test nothing. The warm pass already checks for an ETag; this fails the
+      // revalidated phase too (checks{phase:revalidated} must be 1) instead of sending a request that proves nothing.
+      missingEtags.add(1);
+      check(null, { [`${name}: the warm answer had an ETag to revalidate with`]: () => false });
+      continue;
+    }
     const res = etags
       ? get(path, { name, headers: { 'If-None-Match': etags[path] }, expect: [304], tags: { kind: 'read' } })
       : get(path, { name, checks: cacheable, tags: { kind: 'read' } });

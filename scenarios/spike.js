@@ -12,8 +12,8 @@ import { deleteCustomers, shopperSetup } from '../lib/setup.js';
 import { signInAdmin } from '../lib/session.js';
 import { summaryFor } from '../lib/summary.js';
 
-// Limits fixed BEFORE the run, from the stress measurements. 1000 shoppers send ~740 req/s, about twice the stress
-// rate (~360 req/s, where one run showed 177-415 ms tail buckets), so queueing is expected. Read p95 may degrade to 5x the SLO
+// Limits fixed BEFORE the run, from the stress measurements. 1000 shoppers send ~800 req/s (733 measured over the run, ramps
+// included), about twice the stress rate (~360 req/s, where one run showed 177-415 ms tail buckets), so queueing is expected. Read p95 may degrade to 5x the SLO
 // (500 ms) during the surge, but the shop must not start failing. (The first spike, 600 shoppers / 443 req/s, measured
 // 15.7 ms, so its old 2 s limit could not fail and nothing was tested.)
 const SPIKE_SLACK = 5;

@@ -21,6 +21,9 @@ const WRITES = __ENV.WRITES === '1';
 const { readRate, warmup, measure, writeEverySeconds, maxVUs, preAllocatedVUs, sideVUs, sideRate } = API09;
 // The probe's pace: often enough to see each flush (writes come every 15 s), rare enough to add no load.
 const PROBE_EVERY = '5s';
+// Writes the count threshold may fall short by: the writer ticks every writeEverySeconds from the start of the measure
+// phase, so the last tick can land after the window ends (or be cut by it); one missing write is timing, two is a writer that stopped.
+const WRITES_ALLOWED_TO_MISS = 1;
 
 const reads = (duration, startTime, phase) => ({
   executor: 'constant-arrival-rate',
@@ -66,7 +69,7 @@ export const options = {
     // pin fails and the run says so.
     revoked_token_accepted: [WRITES ? 'count>0' : 'count==0'],
     // Proves the writer really wrote: a "with writes" run with no writes would compare two baselines.
-    ...(WRITES ? { product_writes: [`count>=${Math.floor(seconds(measure) / writeEverySeconds) - 1}`] } : {}),
+    ...(WRITES ? { product_writes: [`count>=${Math.floor(seconds(measure) / writeEverySeconds) - WRITES_ALLOWED_TO_MISS}`] } : {}),
     'http_req_duration{name:PATCH /products/{id}}': ['max>=0'],
     ...perRoute(),
   },
