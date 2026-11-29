@@ -1,7 +1,7 @@
 # API-09 experiment: reads with and without product writes
 
-Runs: `results/cache-flush/20261129T155844Z-reads-only-20261129T155842Z` (reads only) and `results/cache-flush/20261129T160449Z-with-writes-20261129T155842Z` (with writes), 2026-11-29, local machine,
-local laptop; host load at start 3.27 and 2.9. Measured phase only (after the warm-up).
+Runs: `results/cache-flush/20261129T155844Z-reads-only-20261129T155842Z` (reads only) and `results/cache-flush/20261129T160449Z-with-writes-20261129T155842Z` (with writes), 2026-11-29,
+local machine; host load at start 3.27 and 2.9. Measured phase only (after the warm-up).
 
 | measured phase | reads only | with writes | change |
 |---|---|---|---|

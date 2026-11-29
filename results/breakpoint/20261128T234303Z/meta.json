@@ -3,7 +3,7 @@
   "run_id": "20261128T234303Z",
   "started_utc": "2026-11-28T23:43:03Z",
   "machine": "local machine",
-  "host": "local laptop",
+  "host": "local machine",
   "host_cpus": 12,
   "docker_cpus": 12,
   "docker_mem_gib": 7.7,

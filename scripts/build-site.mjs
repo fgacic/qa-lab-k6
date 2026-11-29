@@ -1,5 +1,5 @@
 // Builds the GitHub Pages site: an index of k6 HTML reports (latency, throughput and VUs over time), the latest CI
-// run's first, then the headline runs committed under results/ (from the laptop, with their date and machine).
+// run's first, then the headline runs committed under results/ (from the local machine, with their date).
 // usage: node scripts/build-site.mjs <site dir> <ci results dir> <committed results dir> [history.jsonl]
 // With a history file (scripts/trend.mjs record), the page opens with the read-latency trend across CI runs.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -47,7 +47,7 @@ function section(title, list, prefix) {
     const meta = existsSync(join(r.dir, 'meta.json')) ? JSON.parse(readFileSync(join(r.dir, 'meta.json'), 'utf8')) : {};
     const summary = existsSync(join(r.dir, 'summary.md')) ? readFileSync(join(r.dir, 'summary.md'), 'utf8') : '';
     return `<details><summary><a href="${esc(target)}/report.html">${esc(r.scenario)} · ${esc(r.id)}</a>
-      <small>${esc(meta.host ?? '')}, ${esc(meta.machine ?? '')}</small></summary><pre>${esc(summary)}</pre></details>`;
+      <small>${esc(meta.host ?? '')}</small></summary><pre>${esc(summary)}</pre></details>`;
   });
   return `<h2>${esc(title)}</h2>${items.join('\n')}`;
 }

@@ -19,7 +19,9 @@ lab_tree_clean() {
 write_meta() {
   local dir="$1"; shift
   local machine clean
-  machine="$( (sysctl -n machdep.cpu.brand_string 2>/dev/null || grep -m1 'model name' /proc/cpuinfo | cut -d: -f2) | xargs)"
+  # The device model is deliberately not recorded (the results are public): only where a run happened, and its CPU and
+  # memory counts, which are what reading the numbers needs.
+  if [[ -n "${CI:-}" ]]; then machine="GitHub Actions runner"; else machine="local machine"; fi
   clean=false; lab_tree_clean && clean=true
   cat > "$dir/meta.json" <<JSON
 {
@@ -27,7 +29,7 @@ write_meta() {
   "run_id": "$run_id",
   "started_utc": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "machine": "$machine",
-  "host": "$( [[ -n "${CI:-}" ]] && echo "GitHub Actions runner (shared)" || echo "local laptop" )",
+  "host": "$( [[ -n "${CI:-}" ]] && echo "GitHub Actions runner (shared)" || echo "local machine" )",
   "host_cpus": $(getconf _NPROCESSORS_ONLN),
   "docker_cpus": $(docker info --format '{{.NCPU}}'),
   "docker_mem_gib": $(docker info --format '{{.MemTotal}}' | awk '{ printf "%.1f", $1 / 1073741824 }'),

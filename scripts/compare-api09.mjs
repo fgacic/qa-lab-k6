@@ -61,7 +61,7 @@ const errs = (e) => (Object.keys(e).length ? Object.entries(e).map(([k, v]) => `
 
 const md = `# API-09 experiment: reads with and without product writes
 
-Runs: \`${base.dir}\` (reads only) and \`${wr.dir}\` (with writes), ${base.meta.started_utc.slice(0, 10)}, ${base.meta.machine},
+Runs: \`${base.dir}\` (reads only) and \`${wr.dir}\` (with writes), ${base.meta.started_utc.slice(0, 10)},
 ${base.meta.host}; host load at start ${base.meta.load1_at_start} and ${wr.meta.load1_at_start}. Measured phase only (after the warm-up).
 
 | measured phase | reads only | with writes | change |
