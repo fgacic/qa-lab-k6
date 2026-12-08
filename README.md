@@ -50,7 +50,7 @@ The k6 reports are scrubbed before they are committed or published: k6 embeds th
 | Soak | `scenarios/soak.js` | 120 shoppers for 25 min | the early, middle and late windows each meet the SLO, and the middle and late read p95 also stay under a 30 ms drift limit (about 3.5× the early window), so a slow drift fails long before 100 ms |
 | API-09 experiment | `scenarios/cache-flush.js` | 120 reads/s, once without and once with an admin product write every 15 s | the reads-only baseline meets the SLO; the comparison is the result |
 | Cache effect | `scenarios/cache.js` | 1 user: 145 distinct reads, cold, warm, then revalidated by ETag | warm reads are measurably faster and every read carries `public, max-age=120` and an ETag |
-| CI regression | `scenarios/regression.js` | 20 reads/s plus 5 shoppers, 2 min | read p95 under 75 ms (`REGRESSION_READ_P95_MS`, about 5× the local machine's 15.2 ms; the first CI run measured 10.7 ms, so it stays provisional until the trend has more runs), p99 under 200 ms, no unexpected answers. Not run in CI yet |
+| CI regression | `scenarios/regression.js` | 20 reads/s plus 5 shoppers, 2 min | read p95 under 75 ms (`REGRESSION_READ_P95_MS`, about 5× the local machine's 15.2 ms; the first CI run measured 10.7 ms, so it stays provisional until the trend has more runs), p99 under 200 ms, no unexpected answers. Runs in CI on every push |
 
 The shoppers run a weighted journey mix (`lib/mix.js`), with think time randomised between 1 and 3 s:
 
